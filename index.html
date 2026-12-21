@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Friday">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<title>Friday</title>
+<!--
+  Friday – Haushaltsplan für ein Tablet.
+  - Keine persönlichen Daten im Code: Profile (Namen, Farben) und alles Abgehakte
+    werden nur im Browser des Geräts gespeichert (localStorage) und in der Sicherungsdatei.
+  - Akkuschonend: schwarzer Hintergrund, keine Animationen, keine Zeitgeber im Hintergrund,
+    nichts wird nachgeladen. Gerechnet wird nur beim Öffnen und beim Antippen.
+  - Symbole: Lucide (https://lucide.dev, Lizenz ISC), direkt eingebettet.
+-->
+<style>
+  :root {
+    --bg:#000; --card:#111214; --card2:#1a1c20; --line:#26292f;
+    --txt:#d8dae0; --dim:#8a8f9a; --faint:#5c616b;
+    --acc:#8b74c9; --red:#c96a6a; --amber:#c9a25a; --green:#6fae7a;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--txt); }
+  /* Serifenschrift des Geräts: auf dem iPad „New York“, unter Windows Georgia/Cambria – nichts wird nachgeladen */
+  body { font:17px/1.4 ui-serif, "New York", "Iowan Old Style", Charter, Georgia, Cambria, serif; touch-action:manipulation;
+         padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  button, input, select { font:inherit; color:inherit; }
+  button { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 16px;
+           min-height:48px; cursor:pointer; display:inline-flex; align-items:center; gap:8px; justify-content:center; }
+  button:active { background:#24272d; }
+  button.ghost { background:transparent; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#000; font-weight:600; }
+  button.danger { color:var(--red); }
+  input, select { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-height:46px; }
+  input:focus, select:focus, button:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
+  svg.i { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+  /* Kopf */
+  header { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { margin:0; font-size:20px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .score { flex:1; display:flex; justify-content:flex-end; gap:14px; flex-wrap:wrap; }
+  .score .s { display:flex; align-items:center; gap:6px; color:var(--dim); font-size:15px; }
+  .dot { width:12px; height:12px; border-radius:50%; flex:none; }
+
+  nav { display:flex; gap:6px; padding:10px 18px; border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav button { border-radius:999px; min-height:44px; color:var(--dim); }
+  nav button.on { color:var(--txt); border-color:var(--acc); }
+
+  main { padding:14px 18px 120px; max-width:1200px; margin:0 auto; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar, nav::-webkit-scrollbar { display:none; }
+  nav { scrollbar-width:none; }
+  .chips button { border-radius:999px; min-height:40px; padding:6px 14px; white-space:nowrap; color:var(--dim); font-size:15px; }
+  .chips button.on { color:var(--txt); border-color:var(--acc); }
+  .chips .n { font-size:12px; color:var(--bg); background:var(--dim); border-radius:999px; padding:0 7px; }
+  .chips button.on .n { background:var(--acc); }
+
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:18px 0 8px; font-weight:600; display:flex; gap:8px; align-items:center; }
+  h2.over { color:var(--red); } h2.today { color:var(--amber); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:8px; }
+  .task { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px;
+          padding:12px 14px; min-height:64px; text-align:left; width:100%; justify-content:flex-start; }
+  .task .bar { width:4px; align-self:stretch; border-radius:2px; background:var(--faint); flex:none; }
+  .task.over .bar { background:var(--red); } .task.today .bar { background:var(--amber); } .task.soon .bar { background:var(--acc); }
+  .task .t { flex:1; min-width:0; }
+  .task .nm { display:block; }
+  .task .meta { display:block; font-size:14px; color:var(--dim); margin-top:2px; }
+  .task .min { color:var(--dim); font-size:14px; white-space:nowrap; }
+  /* Überfällig/Heute groß, Demnächst/Noch nicht dran klein und blass */
+  .grid.big { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  @media (max-width:600px) { .grid.big { grid-template-columns:1fr; } }
+  .task.big { padding:16px 18px; min-height:84px; }
+  .task.big .nm { font-size:22px; line-height:1.25; }
+  .task.big .meta { font-size:15px; margin-top:4px; }
+  .task.big .min { font-size:19px; color:var(--txt); }
+  .task.big .bar { width:6px; }
+  .grid.small { grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:6px; }
+  .task.small { min-height:52px; padding:8px 12px; }
+  .task.small .nm { font-size:15px; color:var(--dim); }
+  .task.small .meta { font-size:13px; color:var(--faint); }
+  .task.small .min { font-size:13px; color:var(--faint); }
+  .summary { font-size:28px; font-weight:600; margin:6px 0 12px; flex-wrap:wrap; display:flex; align-items:center; gap:12px; }
+  .summary svg.i { width:30px; height:30px; }
+  .summary .sub2 { font-size:18px; font-weight:400; color:var(--dim); }
+  .summary.over { color:var(--red); }
+  .summary.done { color:var(--green); }
+  .friday { display:flex; gap:10px; align-items:flex-start; color:#b3a4dc; font-style:italic; font-size:18px; margin:-4px 0 14px; }
+  .friday svg.i { margin-top:2px; }
+  .friday .say { order:3; margin:-6px 0 -6px auto; padding:6px 10px; font-style:normal; flex:none; }
+  .friday .say svg.i { margin:0; }
+  .summary .timebtn { margin-left:auto; font-size:17px; font-weight:400; }
+  .banner { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc);
+            border-radius:12px; padding:8px 8px 8px 14px; margin:0 0 10px; color:var(--dim); }
+  .banner > span { flex:1; }
+  .buyt { width:100%; justify-content:flex-start; margin-bottom:12px; color:var(--dim); }
+  .buyt.on { border-color:var(--acc); color:var(--txt); }
+  input[type="date"] { color-scheme:dark; }
+  .empty { color:var(--dim); padding:18px; text-align:center; border:1px dashed var(--line); border-radius:14px; }
+  .more { margin-top:12px; width:100%; color:var(--dim); }
+  .tipday { margin-top:26px; color:var(--dim); font-size:15px; border-top:1px solid var(--line); padding-top:12px; display:flex; gap:10px; }
+
+  /* schwebender Knopf */
+  .fab { position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:6; border-radius:999px; padding:12px 20px; }
+
+  /* Fenster */
+  .ov { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .sheet { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; width:min(560px, 100%); max-height:90vh; overflow:auto; }
+  .sheet h3 { margin:0 0 4px; font-size:20px; }
+  .sheet .sub { color:var(--dim); margin-bottom:16px; font-size:15px; }
+  .who { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:10px; }
+  .who button { min-height:64px; font-size:18px; justify-content:flex-start; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .row > * { flex:1; }
+  label.f { display:block; color:var(--dim); font-size:14px; margin:12px 0 4px; }
+  .mins { display:flex; gap:6px; flex-wrap:wrap; }
+  .mins button { min-height:44px; padding:6px 14px; }
+  .mins button.on { border-color:var(--acc); color:var(--txt); }
+
+  /* Meldung unten */
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(20px + env(safe-area-inset-bottom)); z-index:15;
+           background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:6px 6px 6px 16px; display:flex; align-items:center; gap:12px; max-width:calc(100% - 200px); }
+
+  /* Konto, Verlauf */
+  .acc { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
+  .acc .c { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .acc .big { font-size:30px; font-weight:600; }
+  .meter { height:8px; background:var(--card2); border-radius:4px; overflow:hidden; margin-top:8px; }
+  .meter i { display:block; height:100%; }
+  .note { color:var(--dim); font-size:15px; margin:10px 0; }
+  .log { display:flex; flex-direction:column; gap:6px; }
+  .log .e { display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 6px 6px 14px; }
+  .log .e .t { flex:1; min-width:0; } .log .e .d { color:var(--dim); font-size:14px; }
+
+  /* Einstellungen */
+  .prof { display:flex; gap:10px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .prof input { flex:1; min-width:160px; }
+  .colors { display:flex; gap:6px; }
+  .colors button { width:44px; min-height:44px; padding:0; border-radius:50%; border:2px solid transparent; }
+  .colors button.on { border-color:var(--txt); }
+  .edit { display:grid; grid-template-columns: 1fr 150px 90px 90px 52px; gap:6px; align-items:center; margin-bottom:6px; }
+  .edit.head { color:var(--dim); font-size:13px; }
+  .edit input { min-width:0; width:100%; }
+  .edit button { min-height:46px; padding:0; }
+  .tips { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  .tip { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .tip b { display:block; margin-bottom:4px; }
+  .tip .s { color:var(--green); font-size:14px; margin-top:6px; }
+
+  .welcome { max-width:620px; margin:40px auto; }
+  .welcome h1 { font-size:26px; }
+  @media (max-width:760px) { .edit { grid-template-columns:1fr 1fr; } .edit.head { display:none; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+
+<script>
+'use strict';
+// ---------- Symbole (Lucide, ISC) ----------
+const ICONS = {
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'check-big': '<path d="M21.801 10A10 10 0 1 1 17 3.335"/><path d="m9 11 3 3L22 4"/>',
+  'undo': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
+  'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  'settings': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  'list': '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+  'bulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  'scale': '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+  'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  'trash': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  'house': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  'clock': '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+  'timer': '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>',
+  'pause': '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+  'cart': '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  'share': '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+  'copy': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  'wand': '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+// ---------- Startwerte (keine persönlichen Daten) ----------
+// [feste Kennung, Raum, Aufgabe, alle wie viele Tage, Minuten, (Nachkauf-Artikel)]
+// Bei jeder Änderung dieser Liste SEED_VERSION erhöhen: Geräte gleichen ihre Aufgaben dann beim
+// nächsten Öffnen ab (siehe syncSeed). Kennungen nie wiederverwenden, neue Aufgaben bekommen neue (t63 …).
+const SEED_VERSION = 3;
+const SEED = [
+  ['t1','Küche','Geschirrspüler ein- und ausräumen',1,10],
+  ['t2','Küche','Arbeitsfläche und Kochfeld abwischen',1,5],
+  ['t3','Küche','Küche gründlich: Fronten, Griffe, Spüle, Mikrowelle',7,25],
+  ['t4','Küche','Kühlschrank-Check vor dem Einkauf',7,5],
+  ['t5','Küche','Kühlschrank ausräumen und auswischen',30,25],
+  ['t6','Küche','Geschirrspüler: Sieb, Sprüharme, Türdichtung',30,10],
+  ['t7','Küche','Geschirrspüler: Maschinenreiniger, heißester Leergang',90,5,'Maschinenreiniger Geschirrspüler'],
+  ['t8','Küche','Backofen innen und Kochfeld gründlich',30,25],
+  ['t9','Küche','Wasserkocher und Kaffeemaschine entkalken',30,10,'Entkalker'],
+  ['t10','Küche','Dunstabzug: Fettfilter in den Geschirrspüler',90,5],
+  ['t11','Küche','Kühlschrank-Rückseite abstauben, Gefrierfach prüfen/abtauen',180,45],
+  ['t12','Küche','Mülleimer auswaschen',30,10],
+  ['t13','Speis','Speis saugen, Ablaufdaten prüfen',14,10],
+  ['t14','Essen','Esstisch abwischen, Fell von den Stuhlpolstern',7,15],
+  ['t15','Wohnen','Staub wischen, Oberflächen, Fernbedienungen',7,15],
+  ['t16','Wohnen','Couch und Polster von Katzenhaaren befreien',7,15],
+  ['t17','Wohnen','Panoramafensterbank absaugen, Decke waschen',7,10],
+  ['t18','Wohnen','Nasenabdrücke am Panoramafenster innen',7,5],
+  ['t19','Diele','Fußmatten ausschütteln, Schuhe aufräumen',14,5],
+  ['t20','Büro','Büro saugen',7,10],
+  ['t21','Büro','Schreibtisch frei, Staub, Bildschirm, Papierkram',7,15],
+  ['t22','TR/WR','TR/WR saugen und wischen',7,15],
+  ['t23','TR/WR','Wäsche waschen, trocknen, zusammenlegen',3,30],
+  ['t24','TR/WR','Trockner: Wärmetauscher/Kondensator reinigen',30,10],
+  ['t25','TR/WR','Waschmaschine: Flusensieb, Dichtung, Fach, Leergang 60°',30,20],
+  ['t26','TR/WR','Waschmaschine entkalken, Leergang 90°',90,5,'Entkalker Waschmaschine'],
+  ['t27','WC EG','WC EG gründlich, inkl. Boden',7,15,'WC-Reiniger'],
+  ['t28','Treppe','Treppe saugen',4,8],
+  ['t29','Bad DG','Bad gründlich: Dusche, Waschbecken, Armaturen, Spiegel',7,30,'Badreiniger'],
+  ['t30','Bad DG','Bad-Boden wischen',7,10],
+  ['t31','Bad DG','Handtücher und Badematte wechseln',7,5],
+  ['t32','Bad DG','Badewanne: Wasser laufen lassen, auswischen',30,5],
+  ['t33','Bad DG','Unter und hinter der Wanne saugen',30,5],
+  ['t34','Bad DG','Abflüsse von Haaren befreien',30,10],
+  ['t35','Bad DG','Duschkopf und Perlatoren entkalken, Fugen bürsten',90,20],
+  ['t36','WC DG','WC DG gründlich, inkl. Boden',7,15],
+  ['t37','Schlafzimmer','Staub wischen, Nachttische',7,10],
+  ['t38','Schlafzimmer','Bettwäsche wechseln',14,15],
+  ['t39','Schlafzimmer','Matratze absaugen und wenden, Kissen/Decke waschen',90,30],
+  ['t40','Schlafzimmer','Schrankraum ausmisten (Sommer/Winter)',180,60],
+  ['t41','Gästezimmer','Staub wischen, lüften',30,10],
+  ['t42','Zimmer 2','Zimmer 2 saugen',14,10],
+  ['t43','Katzen','Katzenklos ausschaufeln',0.5,5],
+  ['t44','Katzen','Näpfe spülen, frisches Wasser',1,5],
+  ['t45','Katzen','Streu komplett wechseln, Klos auswaschen',21,25,'Katzenstreu'],
+  ['t46','Katzen','Streumatte vor dem AR ausschütteln',3,2],
+  ['t47','Katzen','Katzen bürsten',3,15],
+  ['t48','Katzen','Kratzbaum absaugen',7,10],
+  ['t49','Katzen','Kratzbaum gründlich, Schrauben prüfen',30,15],
+  ['t50','Katzen','Trinkbrunnen reinigen (falls vorhanden)',7,10,'Filter Trinkbrunnen'],
+  // Roboter EG: saugt täglich, wischt sonntags · Roboter DG: saugt Mo, Mi, Fr, So · beide mit Absaugstation
+  ['t51','Roboter','Roboter EG: Bürsten von Haaren befreien',4,10],
+  ['t52','Roboter','Roboter DG: Bürsten von Haaren befreien',7,10],
+  ['t53','Roboter','Roboter EG: Schmutzwasser leeren, Frischwasser auffüllen (nach dem Sonntag)',7,3],
+  ['t54','Roboter','Absaugstationen: Füllstand des Beutels prüfen, ggf. wechseln',30,3,'Beutel für Absaugstation'],
+  ['t55','Roboter','Roboter: Filter ausklopfen, Sensoren abwischen',30,5,'Ersatzfilter Roboter'],
+  ['t56','Allgemein','Müll, Altpapier, Altglas rausbringen',7,10,'Müllsäcke'],
+  ['t57','Allgemein','Pflanzen gießen',7,10],
+  ['t58','Allgemein','10-Minuten-Aufräumrunde',1,10],
+  ['t59','Allgemein','Staub oben: Schränke, Lampen, Rahmen',30,20],
+  ['t60','Allgemein','Lichtschalter und Türklinken abwischen',14,10],
+  ['t61','Allgemein','Fenster innen und außen',90,90],
+  ['t62','Allgemein','Rauchmelder testen',180,10],
+];
+
+const TIPS = [
+  ['Gleich wegräumen statt ablegen','Was du in der Hand hast, kommt direkt an seinen Platz. Abgelegtes „für später“ ist die Hauptquelle für Unordnung.','spart die große Aufräumaktion'],
+  ['Dusche abziehen','Nach jedem Duschen 30 Sekunden mit dem Abzieher über Glas und Fliesen. Kalk hat kaum eine Chance.','Bad-Putzen wird deutlich kürzer'],
+  ['Katzen bürsten','Jedes Haar in der Bürste landet nicht auf Couch, Stühlen, Treppe und in den Roboterbürsten. Besonders im Fellwechsel.','vermutlich der größte Hebel im Haus'],
+  ['Handsauger an der Treppe','Ein kabelloser Sauger, der direkt bei der Treppe hängt, macht aus dem Treppensaugen eine 3-Minuten-Sache.','kein Gerät holen, kein Kabel'],
+  ['Streumatte vor dem AR','Fängt die Streu ab, bevor die Katzen sie in die Diele tragen.','weniger Arbeit für Roboter und euch'],
+  ['Decken auf Lieblingsplätzen','Waschbare Decken auf Couch und Fensterbank: Waschen geht schneller als Polster absaugen.','Polster bleiben sauber'],
+  ['Flusensieb nach jedem Trocknen','Bei Katzenfell ist es schnell voll. Ein volles Sieb verlängert die Trockenzeit.','kürzere Trockengänge, sicherer'],
+  ['Waschmaschine offen lassen','Tür und Waschmittelfach nach dem Waschen offen lassen, damit alles trocknet. Verhindert Geruch in der Dichtung.','Reinigung bleibt kurz'],
+  ['Beim Kochen aufräumen','Während etwas köchelt: Benutztes in den Spüler, Fläche abwischen. Nach dem Essen bleibt kaum etwas.','ca. 10 Min. pro Abend'],
+  ['Spüler-Rhythmus','Abends starten, morgens ausräumen. Dann steht nie Geschirr in der Spüle.','Spüle bleibt frei'],
+  ['Putzzeug pro Raum','Je ein kleines Set in Bad, WCs und Küche. Wer nicht suchen muss, putzt öfter kurz zwischendurch.','senkt die Hemmschwelle'],
+  ['Von oben nach unten','Erst Staub wischen, dann saugen – sonst landet der Staub auf dem frisch gesaugten Boden.','keine doppelte Arbeit'],
+  ['Kühlschrank vor dem Einkauf','Einmal pro Woche reinschauen, Reste aufbrauchen, Abgelaufenes weg. Dann bleibt das Auswischen kurz.','spart auch Geld'],
+  ['Wartezeiten nutzen','Wasserkocher oder Kaffeemaschine laufen: Waschbecken abwischen, Spüler ausräumen.','summiert sich über die Woche'],
+  ['WC-Reiniger am Abend','Ein Spritzer am Abend, morgens kurz bürsten: Ein Kalkrand entsteht gar nicht erst.','kein Schrubben'],
+  ['Boden frei vor dem Roboter','Die Aufräumrunde am Abend vor dem Saugen: Kabel, Spielzeug der Katzen, Socken weg. Der Roboter bleibt nicht hängen und kommt überall hin.','kein Retten des Roboters, gründlicher gesaugt'],
+  ['Freie Flächen','Jedes Teil auf einer Ablage muss beim Staubwischen hochgehoben werden. Freie Flächen sind in Sekunden sauber.','Staubwischen geht schneller'],
+  ['Mehrere Wäschekörbe','Hell, dunkel, Handtücher: Das Sortieren fällt weg, eine Ladung ist sofort startklar.','ca. 5 Min. pro Wäsche'],
+  ['Wanne ab und zu laufen lassen','Selten genutzte Abflüsse trocknen aus und riechen. Einmal im Monat kurz Wasser laufen lassen.','kein Kanalgeruch'],
+];
+
+const COLORS = ['#6f9fd8', '#d89a5f', '#7fbf86', '#c27fc9', '#d0c060', '#d07070'];
+const DAY = 864e5;
+const KEY = 'hp.state.v1';
+const ACCOUNT_DAYS = 28;
+
+// ---------- Speicher ----------
+let S = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) {}
+  return null;
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+// Startwerte so verteilen, dass nicht alles am ersten Tag fällig ist
+function seedTask([seed, room, name, every, min, buy], i, now) {
+  const frac = every <= 1 ? 0.6 : ((i * 0.6180339) % 1) * 0.95;
+  return { id: uid() + i, seed, room, name, every, min, buy: buy || null, last: now - every * DAY * frac };
+}
+function freshState(profiles) {
+  const now = Date.now();
+  return { v: 1, profiles, tasks: SEED.map((s, i) => seedTask(s, i, now)), log: [], created: now,
+           seedVersion: SEED_VERSION, removedSeeds: [] };
+}
+// Frühere Startaufgaben, die es nicht mehr gibt (nur für Speicherstände ohne Kennungen)
+const OLD_SEED_NAMES = [
+  'Roboter-Behälter leeren (ohne Absaugstation)', 'Roboterbürsten von Haaren befreien', 'Roboter EG: Wasser und Wischpads',
+  'Roboter EG: Behälter leeren (ohne Absaugstation)', 'Roboter DG: Behälter leeren (ohne Absaugstation)',
+  'Roboter EG: Wischpads waschen, Wassertank auffüllen (nach dem Sonntag)',
+  'Roboter: Filter ausklopfen, Sensoren abwischen, Waschwanne der EG-Station auswischen',
+  'Büro nebelfeucht wischen', 'Parkett im DG nebelfeucht wischen',
+];
+// Gleicht die gespeicherten Aufgaben mit der Startliste dieser Version ab:
+// neue kommen dazu, entfernte fallen weg, geänderte werden übernommen –
+// außer in Feldern, die ihr am Gerät selbst bearbeitet habt (t.edited = {min: true, …}).
+// Verlauf, Konto und „zuletzt erledigt“ bleiben immer erhalten.
+const SEED_FIELDS = ['room', 'name', 'every', 'min'];
+const editedField = (t, f) => t.edited === true || !!(t.edited && t.edited[f]);   // true = alter Speicherstand: alles
+function syncSeed() {
+  if (!S || S.seedVersion === SEED_VERSION) return;
+  const now = Date.now(), ids = new Set(SEED.map(s => s[0]));
+  S.removedSeeds = S.removedSeeds || [];
+  // ältere Speicherstände ohne Kennungen: über den Namen zuordnen
+  S.tasks.forEach(t => {
+    if (t.seed || t.custom) return;
+    const m = SEED.find(s => s[2] === t.name);
+    if (m) t.seed = m[0];
+    else if (!OLD_SEED_NAMES.includes(t.name)) t.custom = true;
+  });
+  // von mir entfernte Aufgaben fallen weg – außer, ihr habt sie selbst bearbeitet
+  S.tasks = S.tasks.filter(t => t.custom || ids.has(t.seed) || SEED_FIELDS.some(f => editedField(t, f)));
+  SEED.forEach((s, i) => {
+    const t = S.tasks.find(x => x.seed === s[0]);
+    if (!t) { if (!S.removedSeeds.includes(s[0])) S.tasks.push(seedTask(s, i, now)); return; }
+    SEED_FIELDS.forEach((f, j) => { if (!editedField(t, f)) t[f] = s[j + 1]; });
+    t.buy = s[5] || null;
+  });
+  S.seedVersion = SEED_VERSION;
+  save();
+}
+
+// ---------- Hilfen ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const prof = id => S.profiles.find(p => p.id === id);
+function everyText(e) {
+  if (e < 1) return Math.round(1 / e) + '× täglich';
+  if (e === 1) return 'täglich';
+  if (e === 7) return 'wöchentlich';
+  if (e === 14) return 'alle 2 Wochen';
+  if (e === 30) return 'monatlich';
+  if (e === 90) return 'alle 3 Monate';
+  if (e === 180) return 'halbjährlich';
+  return 'alle ' + e + ' Tage';
+}
+const leadDays = t => Math.min(7, Math.max(2, Math.round(t.every / 10)));
+function status(t) {
+  const due = t.last + t.every * DAY;
+  const today = startOfDay(Date.now());
+  if (due < today) return { k: 'over', days: Math.floor((today - startOfDay(due)) / DAY), due };
+  if (due < today + DAY) return { k: 'today', due };
+  // Vorlauf wächst mit dem Rhythmus: ein Zehntel davon, mindestens 2, höchstens 7 Tage
+  if (due < today + (leadDays(t) + 1) * DAY) return { k: 'soon', days: Math.round((startOfDay(due) - today) / DAY), due };
+  return { k: 'later', days: Math.round((startOfDay(due) - today) / DAY), due };
+}
+function whenText(st) {
+  if (st.k === 'over') return st.days === 1 ? 'seit gestern fällig' : `seit ${st.days} Tagen fällig`;
+  if (st.k === 'today') return 'heute fällig';
+  return st.days === 1 ? 'morgen fällig' : `in ${st.days} Tagen`;
+}
+function ago(ts) {
+  const d = Math.round((startOfDay(Date.now()) - startOfDay(ts)) / DAY);
+  const time = new Date(ts).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+  if (d === 0) return 'heute ' + time;
+  if (d === 1) return 'gestern ' + time;
+  return new Date(ts).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
+}
+function minutesBy(days) {
+  const from = Date.now() - days * DAY, sum = {};
+  S.profiles.forEach(p => sum[p.id] = 0);
+  S.log.forEach(e => { if (e.ts >= from) e.who.forEach(id => { if (id in sum) sum[id] += e.min / e.who.length; }); });
+  return sum;
+}
+
+const fmtDate = ts => new Date(ts).toLocaleDateString('de-AT', { weekday: 'short', day: 'numeric', month: 'numeric' });
+
+// ---------- Pause (Urlaub, Krankheit) ----------
+// S.pause = {from, to}; to = Beginn des Tages nach dem letzten Pausentag.
+// Ist die Pause vorbei, rücken alle Aufgaben, die in der Pause fällig geworden wären, um die Pausenlänge nach hinten.
+// Aufgaben, die schon vor der Pause überfällig waren, bleiben überfällig.
+function applyPause() {
+  const p = S && S.pause;
+  if (!p || Date.now() < p.to) return;
+  const len = p.to - p.from;
+  let n = 0;
+  S.tasks.forEach(t => {
+    if (t.last < p.from && t.last + t.every * DAY >= p.from) { t.last += len; n++; }
+  });
+  S.pauseDone = { days: Math.round(len / DAY), n };
+  S.pause = null;
+  save();
+}
+
+// ---------- „Ich hab X Minuten“ ----------
+// die dringendsten offenen Aufgaben (Überfällig, Heute, Demnächst), die zusammen in die Zeit passen
+function timePick(max) {
+  const cand = S.tasks.filter(t => room === 'Alle' || t.room === room)
+    .map(t => ({ t, st: status(t) })).filter(x => x.st.k !== 'later').sort((a, b) => a.st.due - b.st.due);
+  const pick = []; let sum = 0;
+  cand.forEach(x => { if (sum + x.t.min <= max) { pick.push(x); sum += x.t.min; } });
+  return { pick, sum };
+}
+
+// ---------- Rhythmus-Vorschläge aus dem Verlauf ----------
+const NICE_DAYS = [1, 2, 3, 4, 5, 7, 10, 14, 21, 30, 45, 60, 90, 120, 180, 365];
+const niceDays = d => NICE_DAYS.reduce((b, n) => Math.abs(Math.log(n / d)) < Math.abs(Math.log(b / d)) ? n : b, NICE_DAYS[0]);
+function suggestions() {
+  const out = [], dismissed = S.dismissed || {};
+  S.tasks.forEach(t => {
+    if (t.every < 2) return;
+    // nur Einträge seit der letzten Änderung des Rhythmus zählen
+    const es = S.log.filter(e => e.task === t.id && e.ts > (t.everySet || 0)).sort((a, b) => a.ts - b.ts).slice(-5);
+    if (es.length < 4) return;   // erst nach mehreren Malen genug Daten
+    let sug = null, why = '';
+    const skips = es.filter(e => e.skip).length;
+    if (skips >= 3) { sug = niceDays(t.every * 1.5); why = `${skips} der letzten ${es.length} Male „war nicht nötig“`; }
+    else {
+      const gaps = es.slice(1).map((e, i) => (e.ts - es[i].ts) / DAY);
+      const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+      if (Math.abs(avg - t.every) >= 2 && Math.abs(avg - t.every) / t.every > 0.3) { sug = niceDays(avg); why = `zuletzt im Schnitt alle ${Math.round(avg)} Tage erledigt`; }
+    }
+    if (sug && sug !== t.every && dismissed[t.id] !== sug) out.push({ t, sug, why });
+  });
+  return out;
+}
+
+// ---------- Sprachausgabe (eingebaute Vorlesefunktion des Geräts, nur auf Antippen) ----------
+const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+const voiceCfg = () => (S.voice = S.voice || { onDone: false, name: '' });
+function germanVoices() {
+  if (!canSpeak) return [];
+  return speechSynthesis.getVoices().filter(v => /^de([-_]|$)/i.test(v.lang))
+    // bessere Stimmen zuerst: „Premium“/„Erweitert“/„Enhanced“, dann auf dem Gerät installierte
+    .sort((a, b) => (/premium|erweitert|enhanced|natural/i.test(b.name) - /premium|erweitert|enhanced|natural/i.test(a.name)) || (b.localService - a.localService));
+}
+function speak(text) {
+  if (!canSpeak || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[„“”]/g, ''));
+  const vs = germanVoices(), want = voiceCfg().name;
+  const v = vs.find(x => x.name === want) || vs[0];
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : 'de-DE';
+  u.rate = 1.02; u.pitch = 1;
+  speechSynthesis.speak(u);
+}
+const SAY = canSpeak ? `<button class="say ghost" data-act="say" title="Vorlesen" aria-label="Vorlesen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></svg></button>` : '';
+if (canSpeak) speechSynthesis.addEventListener?.('voiceschanged', () => { if (tab === 'settings' && !document.activeElement?.matches('input')) render(); });
+
+// ---------- Nachkaufen ----------
+function addBuy(item) {
+  S.buy = S.buy || [];
+  if (!S.buy.some(x => x.toLowerCase() === item.toLowerCase())) S.buy.push(item);
+  save();
+}
+async function shareBuy() {
+  const text = (S.buy || []).join('\n');
+  if (!text) return;
+  if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} }
+  else copyBuy();
+}
+function copyBuy() {
+  const text = (S.buy || []).join('\n');
+  if (!text) return;
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+    .then(() => info('Liste kopiert – jetzt in Bring! oder Erinnerungen einfügen.'), () => info('Kopieren ging leider nicht.'));
+}
+
+// ---------- Fridays Stimme ----------
+// Eigene Formulierungen im Stil einer Beraterin: knapp, taktisch, mit trockenem Humor. Keine Filmzitate.
+const dayNo = () => Math.floor(startOfDay(Date.now()) / DAY);
+const pickDay = arr => arr[dayNo() % arr.length];                 // pro Tag gleich, damit nichts flackert
+const hashPick = (arr, key) => arr[[...String(key)].reduce((a, c) => a + c.charCodeAt(0), 0) % arr.length];
+function greet() {
+  const h = new Date().getHours(), du = S.profiles.length === 2 ? ', ihr zwei' : S.profiles.length > 2 ? ', alle zusammen' : '';
+  if (h >= 5 && h < 11) return `Guten Morgen${du}.`;
+  if (h >= 11 && h < 14) return 'Mahlzeit.';
+  if (h >= 14 && h < 18) return `Hallo${du}.`;
+  if (h >= 18 && h < 23) return `Guten Abend${du}.`;
+  return 'Noch wach? Respekt.';
+}
+function fridayLine(list) {
+  const p = S.pause;
+  if (p && Date.now() >= p.from) return `Urlaub bis ${fmtDate(p.to - 1)}. Ich halte die Stellung, Alfred und Jarvis halten die Böden.`;
+  const open = list.filter(x => x.st.k === 'over' || x.st.k === 'today');
+  const over = open.filter(x => x.st.k === 'over');
+  if (!open.length) return greet() + ' ' + pickDay([
+    'Alles erledigt. Ich würde sagen: Sofa. Die Katzen sind schon dort.',
+    'Keine offenen Aufgaben. Alfred und Jarvis übernehmen den Rest.',
+    'Alles sauber. Bei drei Maine Coons hält das statistisch etwa eine Stunde.',
+    'Lage ruhig. Ich melde mich, wenn sich das ändert.',
+    'Nichts mehr offen. Ich trage das als Erfolg ins Protokoll ein.',
+  ]);
+  const mins = open.reduce((a, x) => a + x.t.min, 0);
+  const first = (over.length ? over : open)[0];
+  if (over.length >= 5) return greet() + ' ' + pickDay([
+    'Ehrliche Einschätzung: Heute wird das nicht mehr alles. Nehmt die roten, der Rest wartet.',
+    `Der Rückstand hat sich gesammelt. Kein Drama – fangt mit „${first.t.name}“ an.`,
+    'Viel offen. Mein Vorschlag: „Ich hab … Minuten“ drücken und abarbeiten, was hineinpasst.',
+  ]);
+  if (over.length) return `${greet()} ${open.length} ${open.length === 1 ? 'Aufgabe' : 'Aufgaben'}, ${mins} Minuten. Ich würde mit „${first.t.name}“ anfangen – das wartet schon ${first.st.days === 1 ? 'seit gestern' : `${first.st.days} Tage`}.`;
+  const mood = mins <= 20 ? 'In einer Kaffeelänge erledigt.' : mins <= 60 ? pickDay(['Machbar.', 'Überschaubar.', 'Klingt nach einem entspannten Tag.'])
+             : 'Teilt es auf, dann geht es schneller.';
+  return `${greet()} ${open.length} ${open.length === 1 ? 'Aufgabe' : 'Aufgaben'}, ${mins} Minuten. ${mood}`;
+}
+// kurzer Kommentar nach dem Abhaken (je Eintrag fest, damit er beim Neuzeichnen gleich bleibt)
+const QUIPS = {
+  'Katzen': ['Die Katzen danken. Vermutlich.', 'Drei Maine Coons werten das als Einladung.', 'Fell-Lage stabil. Vorerst.'],
+  'Treppe': ['Treppe frei. Die Katzen arbeiten schon an Nachschub.', 'Stufe für Stufe. Sehr gründlich.'],
+  'Roboter': ['Alfred und Jarvis sind wieder einsatzbereit.', 'Die Roboter lassen grüßen.'],
+  'Bad DG': ['Glänzt. Ich hab’s gesehen.', 'Das Bad ist wieder vorzeigbar.'],
+  'WC EG': ['Erledigt. Nicht der schönste Job, aber ein wichtiger.'],
+  'WC DG': ['Erledigt. Nicht der schönste Job, aber ein wichtiger.'],
+  'Küche': ['Küche einsatzbereit.', 'Sauber. Jetzt bitte nicht gleich wieder kochen.'],
+  '': ['Sauber gearbeitet.', 'Einer weniger.', 'Notiert.', 'Gut gemacht.', 'Läuft.'],
+};
+function quipFor(e) {
+  if (e.skip) return 'Notiert: war nicht nötig. Ich merke mir das.';
+  const who = e.who.map(id => prof(id)?.name).filter(Boolean);
+  const credit = !e.task ? 'Spontaneinsatz notiert' : who.length > 1 ? 'Notiert für euch beide' : who.length ? `Notiert für ${who[0]}` : 'Notiert';
+  return `${credit}. ${hashPick(QUIPS[e.room] || QUIPS[''], e.id)}`;
+}
+
+// ---------- Ansicht ----------
+let tab = 'tasks', room = 'Alle', showLater = false, toastEntry = null;
+let pendingBuy = false, timeMax = 0, backToTime = 0;
+
+function render() {
+  if (!S) return renderWelcome();
+  applyPause();
+  const sum = minutesBy(ACCOUNT_DAYS);
+  const nBuy = (S.buy || []).length;
+  const head = `<header><h1>${ic('house')} Friday</h1>
+    <div class="score" title="Minuten der letzten ${ACCOUNT_DAYS} Tage">${S.profiles.map(p =>
+      `<span class="s"><span class="dot" style="background:${p.color}"></span>${esc(p.name)} ${Math.round(sum[p.id])}′</span>`).join('')}</div></header>
+    <nav>${[['tasks','list','Aufgaben'],['buy','cart',`Nachkaufen${nBuy ? ` (${nBuy})` : ''}`],['account','scale','Konto'],['tips','bulb','Tipps'],['settings','settings','Einstellungen']]
+      .map(([k, i, l]) => `<button data-act="tab" data-v="${k}" class="${tab === k ? 'on' : ''}">${ic(i)} ${l}</button>`).join('')}</nav>`;
+  const body = { tasks: viewTasks, buy: viewBuy, account: viewAccount, tips: viewTips, settings: viewSettings }[tab]();
+  $('#app').innerHTML = head + '<main>' + body + '</main>' +
+    (tab === 'tasks' ? `<button class="fab primary" data-act="spont">${ic('plus')} Spontane Aufgabe</button>` : '');
+  renderToast();
+}
+
+function viewTasks() {
+  const all = S.tasks.map(t => ({ t, st: status(t) }));
+  const rooms = [...new Set(S.tasks.map(t => t.room))];
+  const openCount = r => all.filter(x => (r === 'Alle' || x.t.room === r) && (x.st.k === 'over' || x.st.k === 'today')).length;
+  let h = `<div class="chips">${['Alle', ...rooms].map(r => {
+    const n = openCount(r);
+    return `<button data-act="room" data-v="${esc(r)}" class="${room === r ? 'on' : ''}">${esc(r)}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
+  }).join('')}</div>`;
+  const list = all.filter(x => room === 'Alle' || x.t.room === room).sort((a, b) => a.st.due - b.st.due);
+  const group = (k, title, cls, hint, size) => {
+    const g = list.filter(x => x.st.k === k);
+    if (!g.length) return '';
+    const mins = g.reduce((a, x) => a + x.t.min, 0);
+    return `<h2 class="${cls}">${title} · ${g.length} · ${mins} Min.</h2>${hint ? `<p class="note" style="margin-top:-4px">${hint}</p>` : ''}<div class="grid ${size}">${g.map(x => card(x, size)).join('')}</div>`;
+  };
+  // große Zeile oben: was ist heute noch offen?
+  const open = list.filter(x => x.st.k === 'over' || x.st.k === 'today');
+  const nOver = open.filter(x => x.st.k === 'over').length;
+  const openMin = open.reduce((a, x) => a + x.t.min, 0);
+  const where = room === 'Alle' ? '' : ` · ${esc(room)}`;
+  h = (open.length
+    ? `<div class="summary">Heute noch ${open.length} ${open.length === 1 ? 'Aufgabe' : 'Aufgaben'} · ${openMin} Min.<span class="sub2">${nOver ? `<span style="color:var(--red)">davon ${nOver} überfällig</span>` : ''}${where}</span></div>`
+    : `<div class="summary done">${ic('check-big')} Alles erledigt<span class="sub2">${where}</span></div>`)
+    .replace(/<\/div>$/, `<button class="ghost timebtn" data-act="time">${ic('timer')} Ich hab … Minuten</button></div>`)
+    + `<div class="friday">${ic('sparkles')}${SAY}<span>${esc(fridayLine(list))}</span></div>` + banners() + h;
+  const card = ({ t, st }, size) => `<button class="task ${st.k} ${size || ''}" data-act="open" data-v="${t.id}">
+      <span class="bar"></span>
+      <span class="t"><span class="nm">${esc(t.name)}</span>
+      <span class="meta">${esc(t.room)} · ${whenText(st)}</span></span>
+      <span class="min">${t.min}′</span></button>`;
+  h += group('over', 'Überfällig', 'over', '', 'big') + group('today', 'Heute', 'today', '', 'big');
+  h += group('soon', 'Demnächst', '', 'Kann vorgezogen werden. Je länger der Rhythmus, desto früher erscheint eine Aufgabe hier: 2 bis 7 Tage vor dem Fälligkeitstag.', 'small');
+  const later = list.filter(x => x.st.k === 'later');
+  if (later.length) {
+    h += showLater ? group('later', 'Noch nicht dran', '', '', 'small') + `<button class="more ghost" data-act="later">Ausblenden</button>`
+                   : `<button class="more ghost" data-act="later">Noch nicht dran anzeigen (${later.length})</button>`;
+  }
+  const tip = TIPS[Math.floor(Date.now() / DAY) % TIPS.length];
+  h += `<div class="tipday">${ic('bulb')}<span><b>${esc(tip[0])}:</b> ${esc(tip[1])}</span></div>`;
+  return h;
+}
+
+// Hinweise über der Aufgabenliste: Pause, Pause vorbei, Rhythmus-Vorschläge
+function banners() {
+  let h = '';
+  const p = S.pause;
+  if (p) {
+    const days = Math.round((p.to - p.from) / DAY);
+    h += Date.now() >= p.from
+      ? `<div class="banner">${ic('pause')}<span>Pause bis ${fmtDate(p.to - 1)}. Danach rücken die Fälligkeiten um ${days} ${days === 1 ? 'Tag' : 'Tage'} nach hinten.</span><button class="ghost" data-act="pauseend">Pause beenden</button></div>`
+      : `<div class="banner">${ic('pause')}<span>Pause geplant: ${fmtDate(p.from)} bis ${fmtDate(p.to - 1)}</span></div>`;
+  }
+  if (S.pauseDone) {
+    h += `<div class="banner">${ic('check')}<span>Pause vorbei: ${S.pauseDone.n} Aufgaben um ${S.pauseDone.days} ${S.pauseDone.days === 1 ? 'Tag' : 'Tage'} nach hinten verschoben.</span><button class="ghost" data-act="pauseok">OK</button></div>`;
+  }
+  const n = suggestions().length;
+  if (n) h += `<div class="banner">${ic('wand')}<span>${n === 1 ? 'Ein Rhythmus-Vorschlag' : n + ' Rhythmus-Vorschläge'} aus eurem Verlauf</span><button class="ghost" data-act="tab" data-v="settings">Ansehen</button></div>`;
+  return h;
+}
+
+function viewBuy() {
+  const list = S.buy || [];
+  let h = `<p class="note">Artikel kommen beim Abhaken passender Aufgaben dazu (z. B. Katzenstreu) oder hier von Hand.
+    „Teilen“ öffnet das Teilen-Menü des iPads: dort Bring! oder Erinnerungen auswählen.</p>
+    <div class="row" style="max-width:640px"><input id="buy-new" placeholder="Artikel hinzufügen" maxlength="60" style="flex:3">
+    <button data-act="buyadd">${ic('plus')} Hinzufügen</button></div>`;
+  h += list.length ? `<div class="log" style="margin-top:14px;max-width:640px">${list.map((x, i) => `<div class="e"><span class="t">${esc(x)}</span>
+      <button class="ghost" data-act="buydel" data-v="${i}" title="Entfernen">${ic('x')}</button></div>`).join('')}</div>
+    <div class="row" style="max-width:640px;margin-top:14px"><button class="primary" data-act="buyshare">${ic('share')} Teilen</button>
+    <button data-act="buycopy">${ic('copy')} Kopieren</button><button class="danger" data-act="buyclear">${ic('trash')} Liste leeren</button></div>`
+    : `<div class="empty" style="margin-top:14px;max-width:640px">Nichts nachzukaufen.</div>`;
+  return h;
+}
+
+function viewAccount() {
+  const m28 = minutesBy(ACCOUNT_DAYS), m7 = minutesBy(7);
+  const max = Math.max(1, ...Object.values(m28));
+  let h = `<p class="note">Gezählt werden die geschätzten Minuten der erledigten Aufgaben. „Gemeinsam“ wird gleichmäßig aufgeteilt.</p><div class="acc">`;
+  S.profiles.forEach(p => {
+    h += `<div class="c"><div style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}</div>
+      <div class="big">${Math.round(m28[p.id])} Min.</div><div class="note" style="margin:0">letzte ${ACCOUNT_DAYS} Tage · ${Math.round(m7[p.id])} Min. in 7 Tagen</div>
+      <div class="meter"><i style="width:${m28[p.id] / max * 100}%;background:${p.color}"></i></div></div>`;
+  });
+  h += `</div>`;
+  if (S.profiles.length >= 2) {
+    const sorted = [...S.profiles].sort((a, b) => m28[b.id] - m28[a.id]);
+    const diff = Math.round(m28[sorted[0].id] - m28[sorted[sorted.length - 1].id]);
+    h += `<div class="friday">${ic('sparkles')}${SAY}<span>${diff < 15 ? 'Ziemlich ausgeglichen. Ich bin beeindruckt.'
+      : diff < 60 ? `${esc(sorted[0].name)} liegt ${diff} Minuten vorne. Nur so als Hinweis.`
+      : `Kleiner Hinweis zur Fairness: ${esc(sorted[0].name)} liegt ${diff} Minuten vorne. Ich sag ja nur.`}</span></div>`;
+  }
+  h += `<h2>${ic('history')} Verlauf</h2>`;
+  const entries = S.log.slice(-60).reverse();
+  h += entries.length ? `<div class="log">${entries.map(e => `<div class="e">
+      <span style="display:flex;gap:3px">${e.who.map(id => `<span class="dot" style="background:${prof(id)?.color || '#555'}"></span>`).join('')}</span>
+      <span class="t">${esc(e.name)}<div class="d">${ago(e.ts)} · ${e.skip ? 'war nicht nötig' : `${e.who.map(id => esc(prof(id)?.name || 'gelöscht')).join(' + ')} · ${e.min}′${e.task ? '' : ' · spontan'}`}</div></span>
+      <button class="ghost" data-act="undo" data-v="${e.id}" title="Rückgängig">${ic('undo')}</button></div>`).join('')}</div>`
+    : `<div class="empty">Noch nichts erledigt.</div>`;
+  return h;
+}
+
+function viewTips() {
+  return `<p class="note">Die größte Zeitersparnis kommt nicht vom schnelleren Putzen, sondern davon, dass Schmutz gar nicht erst festsitzt. Die Angaben sind grobe Schätzungen.</p>
+    <div class="tips">${TIPS.map(([t, d, s]) => `<div class="tip"><b>${esc(t)}</b>${esc(d)}<div class="s">${esc(s)}</div></div>`).join('')}</div>`;
+}
+
+function viewSettings() {
+  const rooms = [...new Set(S.tasks.map(t => t.room))];
+  let h = '';
+  const sugs = suggestions();
+  if (sugs.length) {
+    h += `<h2>${ic('wand')} Rhythmus-Vorschläge</h2><p class="note">Aus eurem Verlauf berechnet. „Übernehmen“ ändert nur den Rhythmus dieser Aufgabe.</p>`;
+    sugs.forEach(({ t, sug, why }) => {
+      h += `<div class="banner"><span><b>${esc(t.name)}</b><br>${everyText(t.every)} → <b>${everyText(sug)}</b> · ${why}</span>
+        <button class="primary" data-act="sugok" data-v="${t.id}" data-n="${sug}">Übernehmen</button>
+        <button class="ghost" data-act="sugno" data-v="${t.id}" data-n="${sug}">Ignorieren</button></div>`;
+    });
+  }
+  h += `<h2>Profile</h2>`;
+  S.profiles.forEach(p => {
+    h += `<div class="prof"><input data-prof="${p.id}" value="${esc(p.name)}" maxlength="16" aria-label="Name">
+      <div class="colors">${COLORS.map(c => `<button data-act="color" data-p="${p.id}" data-v="${c}" class="${p.color === c ? 'on' : ''}" style="background:${c}" aria-label="Farbe"></button>`).join('')}</div>
+      ${S.profiles.length > 1 ? `<button class="ghost danger" data-act="delprof" data-v="${p.id}" title="Profil löschen">${ic('trash')}</button>` : ''}</div>`;
+  });
+  if (S.profiles.length < 4) h += `<button data-act="addprof">${ic('plus')} Profil hinzufügen</button>`;
+
+  h += `<h2>${ic('pause')} Pause</h2><p class="note">Für Urlaub oder Krankheit. Ist die Pause vorbei, rücken alle Aufgaben, die in der Pause fällig geworden wären,
+    um die Pausenlänge nach hinten. Das Konto bleibt unverändert. Eine Pause kann man auch nachträglich eintragen.</p>`;
+  if (S.pause) {
+    const p = S.pause, active = Date.now() >= p.from;
+    h += `<div class="banner"><span>${active ? 'Pause läuft' : 'Pause geplant'}: ${fmtDate(p.from)} bis ${fmtDate(p.to - 1)}</span>
+      ${active ? `<button data-act="pauseend">Jetzt beenden</button>` : ''}<button class="ghost danger" data-act="pausedel">Löschen</button></div>`;
+  } else {
+    h += `<div class="row" style="max-width:640px;align-items:center"><label style="flex:none;color:var(--dim)">von</label><input type="date" id="p-from">
+      <label style="flex:none;color:var(--dim)">bis</label><input type="date" id="p-to"><button data-act="pauseset">Eintragen</button></div>`;
+  }
+
+  h += `<h2>Aufgaben</h2><p class="note">Änderungen werden sofort gespeichert. „Tage“ = alle wie viele Tage die Aufgabe wieder fällig wird (0,5 = zweimal täglich).</p>
+    <datalist id="rooms">${rooms.map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+    <div class="edit head"><span>Aufgabe</span><span>Raum</span><span>Tage</span><span>Minuten</span><span></span></div>`;
+  [...S.tasks].sort((a, b) => a.room.localeCompare(b.room, 'de') || a.name.localeCompare(b.name, 'de')).forEach(t => {
+    h += `<div class="edit">
+      <input data-edit="${t.id}" data-f="name" value="${esc(t.name)}" aria-label="Aufgabe">
+      <input data-edit="${t.id}" data-f="room" value="${esc(t.room)}" list="rooms" aria-label="Raum">
+      <input data-edit="${t.id}" data-f="every" type="number" inputmode="decimal" min="0.25" step="0.5" value="${t.every}" aria-label="Tage">
+      <input data-edit="${t.id}" data-f="min" type="number" inputmode="numeric" min="1" value="${t.min}" aria-label="Minuten">
+      <button class="ghost danger" data-act="deltask" data-v="${t.id}" title="Aufgabe löschen">${ic('trash')}</button></div>`;
+  });
+  h += `<button data-act="addtask">${ic('plus')} Neue Aufgabe</button>`;
+
+  if (canSpeak) {
+    const vc = voiceCfg(), vs = germanVoices();
+    h += `<h2>${ic('sparkles')} Friday spricht</h2><p class="note">Vorlesen über die eingebaute Stimme des iPads, ohne Internet. Friday spricht nur, wenn jemand etwas antippt –
+      von sich aus darf eine Webseite nicht sprechen. Natürlicher klingende Stimmen: iPad-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch, dort eine „Premium“- oder „Erweitert“-Stimme laden.</p>
+      <div class="row" style="max-width:640px;align-items:center">
+        <button class="${vc.onDone ? 'primary' : ''}" style="flex:none;white-space:nowrap" data-act="voiceDone">${vc.onDone ? ic('check') + ' Spricht beim Abhaken' : 'Beim Abhaken sprechen: aus'}</button>
+        ${vs.length ? `<select id="voice-sel" aria-label="Stimme">${vs.map(v => `<option value="${esc(v.name)}" ${v.name === vc.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`
+                    : '<span class="note" style="margin:0">Keine deutsche Stimme gefunden – es wird die Standardstimme verwendet.</span>'}
+        <button style="flex:none" data-act="voiceTest">Probehören</button></div>`;
+  }
+  h += `<h2>Sicherung</h2><p class="note">Alles ist nur auf diesem Gerät gespeichert. Speichert ab und zu eine Sicherung in die Dateien-App, falls der Browser seine Daten löscht.</p>
+    <div class="row" style="max-width:560px"><button data-act="export">${ic('download')} Sicherung speichern</button>
+    <button data-act="import">${ic('upload')} Sicherung laden</button></div>
+    <input type="file" id="file" accept="application/json,.json" hidden>
+    <h2>Neu anfangen</h2><button class="danger" data-act="reset">${ic('trash')} Alles löschen</button>`;
+  return h;
+}
+
+function renderWelcome() {
+  const n = window._welcomeCount || 2;
+  let h = `<div class="welcome"><h1>${ic('house')} Willkommen bei Friday</h1>
+    <div class="friday">${ic('sparkles')}${SAY}<span>Ich bin Friday. Ich behalte den Überblick, ihr macht die Arbeit – fair aufgeteilt. Wer wohnt hier?</span></div>
+    <p class="note">Die Namen bleiben nur auf diesem Gerät gespeichert.</p>`;
+  for (let i = 0; i < n; i++) {
+    h += `<label class="f">Person ${i + 1}</label><div class="prof"><input id="wn${i}" maxlength="16" placeholder="Name">
+      <div class="colors">${COLORS.map((c, j) => `<button data-act="wcolor" data-p="${i}" data-v="${c}" class="${(window._wc?.[i] || COLORS[i]) === c ? 'on' : ''}" style="background:${c}" aria-label="Farbe"></button>`).join('')}</div></div>`;
+  }
+  h += `<div class="row">${n < 4 ? `<button data-act="wmore">${ic('plus')} Weitere Person</button>` : ''}
+    <button class="primary" data-act="start">${ic('check')} Los geht's</button></div>
+    <p class="note" style="margin-top:20px">Oder eine vorhandene Sicherung laden:</p>
+    <button data-act="import">${ic('upload')} Sicherung laden</button><input type="file" id="file" accept="application/json,.json" hidden></div>`;
+  $('#app').innerHTML = h;
+}
+
+// ---------- Fenster ----------
+function modal(html) { $('#layer').innerHTML = `<div class="ov" data-act="close"><div class="sheet">${html}</div></div>`; }
+function closeModal() { $('#layer').innerHTML = ''; backToTime = 0; }
+
+function whoButtons(extra) {
+  return `<div class="who">${S.profiles.map(p => `<button data-act="${extra}" data-v="${p.id}">
+      <span class="dot" style="background:${p.color};width:16px;height:16px"></span>${esc(p.name)}</button>`).join('')}
+    ${S.profiles.length > 1 ? `<button data-act="${extra}" data-v="*">${ic('sparkles')} Gemeinsam</button>` : ''}</div>`;
+}
+
+let openTask = null, spont = { name: '', min: 10 };
+function openTaskModal(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  openTask = id; pendingBuy = false;
+  const st = status(t);
+  const onList = t.buy && (S.buy || []).some(x => x.toLowerCase() === t.buy.toLowerCase());
+  const buyRow = !t.buy ? '' : onList
+    ? `<div class="note" style="margin-top:0">${ic('cart')} ${esc(t.buy)} steht schon auf der Nachkauf-Liste.</div>`
+    : `<button class="buyt" data-act="buytoggle">${ic('cart')} ${esc(t.buy)} nachkaufen?</button>`;
+  const lastE = [...S.log].reverse().find(e => e.task === id);
+  modal(`<h3>${esc(t.name)}</h3>
+    <div class="sub">${esc(t.room)} · ${t.min} Min. · ${everyText(t.every)} · ${whenText(st)}${lastE ? `<br>Zuletzt: ${ago(lastE.ts)}, ${lastE.who.map(i => esc(prof(i)?.name || '?')).join(' + ')}` : ''}</div>
+    ${buyRow}
+    <div class="note" style="margin-top:0">Wer hat es erledigt?</div>
+    ${whoButtons('done')}
+    <div class="row"><button class="ghost" data-act="skip" title="Ohne Minuten als erledigt zählen">${ic('clock')} War nicht nötig</button>
+    <button class="ghost" data-act="close">${ic('x')} Abbrechen</button></div>`);
+}
+function openTime(max) {
+  timeMax = max || 0;
+  let body = '';
+  if (max) {
+    const { pick, sum } = timePick(max);
+    body = pick.length
+      ? `<div class="note">${pick.length} ${pick.length === 1 ? 'Aufgabe' : 'Aufgaben'} · ${sum} Min. · die dringendsten zuerst. Antippen zum Abhaken.</div>
+         <div class="grid" style="grid-template-columns:1fr">${pick.map(({ t, st }) => `<button class="task ${st.k}" data-act="open" data-v="${t.id}" data-from="time">
+           <span class="bar"></span><span class="t"><span class="nm">${esc(t.name)}</span><span class="meta">${esc(t.room)} · ${whenText(st)}</span></span>
+           <span class="min">${t.min}′</span></button>`).join('')}</div>`
+      : `<div class="empty">In ${max} Minuten passt gerade nichts Offenes. Gönnt euch einen Kaffee.</div>`;
+  }
+  modal(`<h3>Wie viel Zeit habt ihr?</h3>
+    <div class="friday" style="margin:0 0 14px">${ic('sparkles')}${SAY}<span>${max ? `${max} Minuten? Hier mein Vorschlag – die dringendsten zuerst.` : 'Sagt mir, wie viel Zeit ihr habt. Ich plane den Rest.'}${room !== 'Alle' ? ' Nur ' + esc(room) + '.' : ''}</span></div>
+    <div class="mins">${[10, 15, 20, 30, 45, 60].map(m => `<button data-act="time" data-v="${m}" class="${m === max ? 'on' : ''}">${m} Min.</button>`).join('')}</div>
+    <div style="margin-top:14px">${body}</div>
+    <div class="row"><button class="ghost" data-act="close">${ic('x')} Schließen</button></div>`);
+}
+function finishTask(who) {
+  const t = S.tasks.find(x => x.id === openTask);
+  if (t) {
+    if (pendingBuy && t.buy) addBuy(t.buy);
+    if (who) doTask(t.id, who);
+    else { addLog({ id: uid(), ts: Date.now(), task: t.id, name: t.name, room: t.room, min: 0, who: [], skip: true, prev: t.last }); t.last = Date.now(); save(); }
+  }
+  render();
+  if (backToTime) openTime(backToTime); else closeModal();
+  if (t && voiceCfg().onDone) { const e = S.log.find(x => x.id === toastEntry); if (e) speak(quipFor(e)); }
+}
+function openSpont() {
+  spont = { name: '', min: 10 };
+  modal(`<h3>Spontane Aufgabe</h3><div class="sub">Zählt einmalig aufs Konto, z. B. Gästezimmer herrichten oder ein Katzenmalheur.</div>
+    <input id="sp-name" placeholder="Was wurde gemacht?" maxlength="60" style="width:100%">
+    <label class="f">Minuten</label>
+    <div class="mins">${[5, 10, 15, 20, 30, 45, 60, 90].map(m => `<button data-act="spmin" data-v="${m}" class="${m === 10 ? 'on' : ''}">${m}</button>`).join('')}</div>
+    <div class="note">Wer hat es erledigt?</div>${whoButtons('spdone')}
+    <div class="row"><button class="ghost" data-act="close">${ic('x')} Abbrechen</button></div>`);
+  setTimeout(() => $('#sp-name')?.focus(), 0);
+}
+
+// ---------- Aktionen ----------
+function addLog(entry) { S.log.push(entry); if (S.log.length > 2000) S.log = S.log.slice(-2000); save(); toastEntry = entry.id; }
+function doTask(id, who) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const now = Date.now();
+  const ids = who === '*' ? S.profiles.map(p => p.id) : [who];
+  addLog({ id: uid(), ts: now, task: t.id, name: t.name, room: t.room, min: t.min, who: ids, prev: t.last });
+  t.last = now; save();
+}
+function undoEntry(id) {
+  const i = S.log.findIndex(e => e.id === id); if (i < 0) return;
+  const e = S.log[i];
+  const t = e.task && S.tasks.find(x => x.id === e.task);
+  if (t && t.last === e.ts) t.last = e.prev;
+  S.log.splice(i, 1);
+  if (toastEntry === id) toastEntry = null;
+  save();
+}
+let toastTimer = null;
+function renderToast() {
+  document.querySelector('.toast')?.remove();
+  const e = toastEntry && S.log.find(x => x.id === toastEntry);
+  if (!e) return;
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.innerHTML = `<span>${ic('check')} ${esc(quipFor(e))}</span><button data-act="undo" data-v="${e.id}">${ic('undo')} Rückgängig</button>`;
+  document.body.appendChild(d);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEntry = null; document.querySelector('.toast')?.remove(); }, 8000);
+}
+// kurze Meldung unten (ohne Rückgängig)
+function info(msg) {
+  document.querySelector('.toast')?.remove(); toastEntry = null;
+  const d = document.createElement('div');
+  d.className = 'toast'; d.style.padding = '12px 16px';
+  d.textContent = msg;
+  document.body.appendChild(d);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => d.remove(), 4000);
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'friday-sicherung-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function importData(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const s = JSON.parse(r.result);
+      if (!s || s.v !== 1 || !Array.isArray(s.tasks) || !Array.isArray(s.profiles) || !Array.isArray(s.log)) throw 0;
+      if (S && !confirm('Die Sicherung ersetzt alles, was jetzt auf diesem Gerät gespeichert ist. Fortfahren?')) return;
+      S = s; syncSeed(); save(); tab = 'tasks'; render(); alert('Sicherung geladen.');
+    } catch (e) { alert('Diese Datei ist keine gültige Sicherung.'); }
+  };
+  r.readAsText(file);
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  if (act === 'close') { if (el.classList.contains('ov') && e.target !== el) return; closeModal(); return; }
+  switch (act) {
+    case 'tab': tab = v; render(); window.scrollTo(0, 0); break;
+    case 'room': room = v; render(); break;
+    case 'later': showLater = !showLater; render(); break;
+    case 'open': backToTime = el.dataset.from === 'time' ? timeMax : 0; openTaskModal(v); break;
+    case 'done': finishTask(v); break;
+    case 'skip': finishTask(null); break;
+    case 'time': openTime(+v || 0); break;
+    case 'buytoggle': pendingBuy = !pendingBuy; el.classList.toggle('on', pendingBuy); break;
+    case 'buyadd': { const i = $('#buy-new'), s = (i.value || '').trim(); if (s) { addBuy(s.slice(0, 60)); render(); $('#buy-new')?.focus(); } break; }
+    case 'buydel': S.buy.splice(+v, 1); save(); render(); break;
+    case 'buyshare': shareBuy(); break;
+    case 'buycopy': copyBuy(); break;
+    case 'say': speak(el.closest('.friday')?.querySelector('span')?.textContent); break;
+    case 'voiceDone': voiceCfg().onDone = !voiceCfg().onDone; save(); render(); if (S.voice.onDone) speak('Verstanden. Ich melde mich beim Abhaken.'); break;
+    case 'voiceTest': speak('Hallo, ich bin Friday. Ich behalte den Überblick, ihr macht die Arbeit. Und die Katzen machen neue.'); break;
+    case 'buyclear': if (confirm('Nachkauf-Liste leeren?')) { S.buy = []; save(); render(); } break;
+    case 'pauseset': {
+      const a = $('#p-from').value, b = $('#p-to').value;
+      if (!a || !b) { alert('Bitte Beginn und Ende der Pause wählen.'); return; }
+      const d = s => { const [y, m, dd] = s.split('-').map(Number); return new Date(y, m - 1, dd).getTime(); };
+      const from = d(a), to = d(b) + DAY;
+      if (to <= from) { alert('Das Ende muss nach dem Beginn liegen.'); return; }
+      if (to - from > 92 * DAY) { alert('Eine Pause darf höchstens 3 Monate dauern.'); return; }
+      S.pause = { from, to }; save(); render(); break;
+    }
+    case 'pauseend': if (S.pause) { S.pause.to = Math.max(S.pause.from, Date.now()); save(); render(); } break;
+    case 'pausedel': S.pause = null; save(); render(); break;
+    case 'pauseok': S.pauseDone = null; save(); render(); break;
+    case 'sugok': {
+      const t = S.tasks.find(x => x.id === v);
+      if (t) { t.every = +el.dataset.n; if (!t.edited || t.edited === true) t.edited = t.edited === true ? Object.fromEntries(SEED_FIELDS.map(x => [x, true])) : {}; t.edited.every = true; t.everySet = Date.now(); save(); render(); }
+      break;
+    }
+    case 'sugno': (S.dismissed = S.dismissed || {})[v] = +el.dataset.n; save(); render(); break;
+    case 'spont': openSpont(); break;
+    case 'spmin': spont.min = +v; document.querySelectorAll('[data-act="spmin"]').forEach(b => b.classList.toggle('on', b === el)); break;
+    case 'spdone': {
+      const name = ($('#sp-name').value || '').trim();
+      if (!name) { $('#sp-name').focus(); $('#sp-name').placeholder = 'Bitte kurz eintragen, was gemacht wurde'; return; }
+      addLog({ id: uid(), ts: Date.now(), task: null, name, room: '', min: spont.min, who: v === '*' ? S.profiles.map(p => p.id) : [v] });
+      closeModal(); render(); break;
+    }
+    case 'undo': undoEntry(v); render(); break;
+    case 'color': { const p = prof(el.dataset.p); if (p) { p.color = v; save(); render(); } break; }
+    case 'addprof': S.profiles.push({ id: uid(), name: 'Person ' + (S.profiles.length + 1), color: COLORS[S.profiles.length % COLORS.length] }); save(); render(); break;
+    case 'delprof': if (confirm('Profil löschen? Der Verlauf bleibt, zählt aber nicht mehr fürs Konto.')) { S.profiles = S.profiles.filter(p => p.id !== v); save(); render(); } break;
+    case 'addtask': S.tasks.push({ id: uid(), custom: true, room: 'Allgemein', name: 'Neue Aufgabe', every: 7, min: 10, last: Date.now() }); save(); render(); break;
+    case 'deltask': { const t = S.tasks.find(x => x.id === v); if (t && confirm(`„${t.name}“ löschen?`)) { if (t.seed) (S.removedSeeds = S.removedSeeds || []).push(t.seed); S.tasks = S.tasks.filter(x => x.id !== v); save(); render(); } break; }
+    case 'export': exportData(); break;
+    case 'import': $('#file').click(); break;
+    case 'reset': if (confirm('Wirklich alles löschen – Profile, Aufgaben und Verlauf? Das lässt sich nicht rückgängig machen.')) { localStorage.removeItem(KEY); S = null; render(); } break;
+    // Willkommen
+    case 'wcolor': { window._wc = window._wc || []; window._wc[+el.dataset.p] = v; keepWelcome(); break; }
+    case 'wmore': window._welcomeCount = (window._welcomeCount || 2) + 1; keepWelcome(); break;
+    case 'start': {
+      const n = window._welcomeCount || 2, profiles = [];
+      for (let i = 0; i < n; i++) {
+        const name = ($('#wn' + i).value || '').trim();
+        if (name) profiles.push({ id: uid() + i, name: name.slice(0, 16), color: window._wc?.[i] || COLORS[i] });
+      }
+      if (!profiles.length) { $('#wn0').focus(); return; }
+      S = freshState(profiles); save(); render(); break;
+    }
+  }
+});
+// Namen beim Umschalten der Farben im Willkommensfenster behalten
+function keepWelcome() {
+  const vals = []; document.querySelectorAll('[id^="wn"]').forEach(i => vals.push(i.value));
+  renderWelcome(); vals.forEach((v, i) => { const x = $('#wn' + i); if (x) x.value = v; });
+}
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id === 'file' && el.files[0]) { importData(el.files[0]); el.value = ''; return; }
+  if (el.id === 'voice-sel') { voiceCfg().name = el.value; save(); speak('So klinge ich jetzt.'); return; }
+  if (el.dataset.prof) { const p = prof(el.dataset.prof); if (p) { p.name = el.value.trim().slice(0, 16) || p.name; save(); render(); } return; }
+  if (el.dataset.edit) {
+    const t = S.tasks.find(x => x.id === el.dataset.edit); if (!t) return;
+    const f = el.dataset.f;
+    if (!t.edited || t.edited === true) t.edited = t.edited === true ? Object.fromEntries(SEED_FIELDS.map(x => [x, true])) : {};
+    t.edited[f] = true;
+    if (f === 'every') { const n = parseFloat(String(el.value).replace(',', '.')); if (n > 0) { t.every = n; t.everySet = Date.now(); } }
+    else if (f === 'min') { const n = parseInt(el.value, 10); if (n > 0) t.min = n; }
+    else { const s = el.value.trim(); if (s) t[f] = s.slice(0, 80); }
+    save();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('wn')) $('[data-act="start"]').click();
+  if (e.key === 'Enter' && e.target.id === 'buy-new') $('[data-act="buyadd"]').click();
+});
+// Nur neu rechnen, wenn die Seite wieder sichtbar wird (z. B. iPad entsperrt) – kein Zeitgeber im Hintergrund
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !$('#layer').innerHTML) render(); });
+window.addEventListener('pageshow', () => { if (S) render(); });
+syncSeed();
+render();
+</script>
+</body>
+</html>
