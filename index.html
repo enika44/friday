@@ -160,6 +160,12 @@
   .welcome { max-width:620px; margin:40px auto; }
   .welcome h1 { font-size:26px; }
   @media (max-width:760px) { .edit { grid-template-columns:1fr 1fr; } .edit.head { display:none; } }
+  .voices { margin-top:14px; max-width:900px; }
+  .voices summary { cursor:pointer; color:var(--dim); padding:8px 0; }
+  .voices table { width:100%; border-collapse:collapse; font-size:14px; table-layout:fixed; }
+  .voices th, .voices td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); overflow-wrap:anywhere; vertical-align:top; }
+  .voices th:nth-child(2), .voices td:nth-child(2) { width:80px; }
+  .voices tr:not(.de) td { color:var(--dim); }
 </style>
 </head>
 <body>
@@ -447,19 +453,32 @@ function suggestions() {
 
 // ---------- Sprachausgabe (eingebaute Vorlesefunktion des Geräts, nur auf Antippen) ----------
 const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let voicesOpen = false;
+document.addEventListener('toggle', e => { if (e.target.matches?.('details.voices')) voicesOpen = e.target.open; }, true);
 const voiceCfg = () => (S.voice = S.voice || { onDone: false, name: '' });
 function germanVoices() {
   if (!canSpeak) return [];
   return speechSynthesis.getVoices().filter(v => /^de([-_]|$)/i.test(v.lang))
     // bessere Stimmen zuerst: „Premium“/„Erweitert“/„Enhanced“, dann auf dem Gerät installierte
-    .sort((a, b) => (/premium|erweitert|enhanced|natural/i.test(b.name) - /premium|erweitert|enhanced|natural/i.test(a.name)) || (b.localService - a.localService));
+    .sort((a, b) => (vq(b) - vq(a)) || (b.localService - a.localService));
+}
+// Qualität grob aus Name/Kennung: Premium 2, Erweitert 1, sonst 0
+function vq(v) {
+  const s = v.name + ' ' + v.voiceURI;
+  return /premium/i.test(s) ? 2 : /erweitert|enhanced|natural/i.test(s) ? 1 : 0;
+}
+// Gleich heißende Stimmen (z. B. zweimal „Anna“) durch den Zusatz aus der Kennung unterscheidbar machen
+function voiceLabel(v, vs) {
+  if (vs.filter(x => x.name === v.name).length < 2) return v.name;
+  const q = /premium/i.test(v.voiceURI) ? 'Premium' : /enhanced/i.test(v.voiceURI) ? 'Erweitert' : /compact/i.test(v.voiceURI) ? 'Kompakt' : v.voiceURI.split('.').pop();
+  return `${v.name} (${q})`;
 }
 function speak(text) {
   if (!canSpeak || !text) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[„“”]/g, ''));
   const vs = germanVoices(), want = voiceCfg().name;
-  const v = vs.find(x => x.name === want) || vs[0];
+  const v = vs.find(x => x.voiceURI === want) || vs.find(x => x.name === want) || vs[0];
   if (v) u.voice = v;
   u.lang = v ? v.lang : 'de-DE';
   u.rate = 1.02; u.pitch = 1;
@@ -725,9 +744,16 @@ function viewSettings() {
       von sich aus darf eine Webseite nicht sprechen. Natürlicher klingende Stimmen: iPad-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch, dort eine „Premium“- oder „Erweitert“-Stimme laden.</p>
       <div class="row" style="max-width:640px;align-items:center">
         <button class="${vc.onDone ? 'primary' : ''}" style="flex:none;white-space:nowrap" data-act="voiceDone">${vc.onDone ? ic('check') + ' Spricht beim Abhaken' : 'Beim Abhaken sprechen: aus'}</button>
-        ${vs.length ? `<select id="voice-sel" aria-label="Stimme">${vs.map(v => `<option value="${esc(v.name)}" ${v.name === vc.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`
+        ${vs.length ? `<select id="voice-sel" aria-label="Stimme">${vs.map(v => `<option value="${esc(v.voiceURI)}" ${(v.voiceURI === vc.name || v.name === vc.name) ? 'selected' : ''}>${esc(voiceLabel(v, vs))}</option>`).join('')}</select>`
                     : '<span class="note" style="margin:0">Keine deutsche Stimme gefunden – es wird die Standardstimme verwendet.</span>'}
         <button style="flex:none" data-act="voiceTest">Probehören</button></div>`;
+    const all = speechSynthesis.getVoices();
+    h += `<details class="voices" ${voicesOpen ? 'open' : ''}><summary>Welche Stimmen meldet das iPad? (${all.length} insgesamt, ${vs.length} deutsch)</summary>
+      <p class="note">Für die Fehlersuche: Diese Stimmen gibt das Gerät an Friday weiter. Fehlt eine heruntergeladene Stimme hier, lässt Apple sie für Webseiten nicht zu.</p>
+      <table><tr><th>Name</th><th>Sprache</th><th>Kennung</th></tr>
+      ${all.slice().sort((a, b) => (/^de/i.test(b.lang) - /^de/i.test(a.lang)) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name))
+        .map(v => `<tr class="${/^de/i.test(v.lang) ? 'de' : ''}"><td>${esc(v.name)}${v.default ? ' (Standard)' : ''}</td><td>${esc(v.lang)}</td><td>${esc(v.voiceURI)}</td></tr>`).join('')}
+      </table></details>`;
   }
   h += `<h2>Sicherung</h2><p class="note">Alles ist nur auf diesem Gerät gespeichert. Speichert ab und zu eine Sicherung in die Dateien-App, falls der Browser seine Daten löscht.</p>
     <div class="row" style="max-width:560px"><button data-act="export">${ic('download')} Sicherung speichern</button>
