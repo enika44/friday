@@ -45,7 +45,8 @@
   /* Kopf */
   header { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
   header h1 { margin:0; font-size:20px; font-weight:600; display:flex; align-items:center; gap:8px; }
-  .score { flex:1; display:flex; justify-content:flex-end; gap:14px; flex-wrap:wrap; }
+  .score { margin-left:auto; display:flex; align-items:center; justify-content:flex-end; gap:14px; flex-wrap:wrap; min-height:40px; padding:6px 10px; }
+  .score svg.i { color:var(--dim); width:18px; height:18px; }
   .score .s { display:flex; align-items:center; gap:6px; color:var(--dim); font-size:15px; }
   .dot { width:12px; height:12px; border-radius:50%; flex:none; }
 
@@ -54,14 +55,8 @@
   nav button.on { color:var(--txt); border-color:var(--acc); }
 
   main { padding:14px 18px 120px; max-width:1200px; margin:0 auto; }
-  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px; scrollbar-width:none; padding-right:48px;
-          -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 48px), transparent); }
-  .chips::-webkit-scrollbar, nav::-webkit-scrollbar { display:none; }
   nav { scrollbar-width:none; }
-  .chips button { border-radius:999px; min-height:40px; padding:6px 14px; white-space:nowrap; color:var(--dim); font-size:15px; }
-  .chips button.on { color:var(--txt); border-color:var(--acc); }
-  .chips .n { font-size:12px; color:var(--bg); background:var(--dim); border-radius:999px; padding:0 7px; }
-  .chips button.on .n { background:var(--acc); }
+  nav::-webkit-scrollbar { display:none; }
 
   h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:18px 0 8px; font-weight:600; display:flex; gap:8px; align-items:center; }
   h2.over { color:var(--red); } h2.today { color:var(--amber); }
@@ -115,7 +110,6 @@
   input[type="date"] { color-scheme:dark; }
   .empty { color:var(--dim); padding:18px; text-align:center; border:1px dashed var(--line); border-radius:14px; }
   .more { margin-top:12px; width:100%; color:var(--dim); }
-  .tipday { margin-top:26px; color:var(--dim); font-size:15px; border-top:1px solid var(--line); padding-top:12px; display:flex; gap:10px; }
 
   /* schwebender Knopf */
   .fab { position:fixed; right:20px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:6; border-radius:999px; padding:12px 20px; }
@@ -123,7 +117,12 @@
   /* Fenster */
   .ov { position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; }
   .sheet { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; width:min(560px, 100%); max-height:90vh; overflow:auto; }
-  .sheet h3 { margin:0 0 4px; font-size:20px; }
+  .sheet h3 { margin:0 0 4px; font-size:20px; display:flex; align-items:center; gap:8px; }
+  .sheet.wide { width:min(760px, 100%); }
+  .first { color:var(--amber); }
+  .hint { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:0 0 12px; font-size:15px; color:var(--dim); display:flex; gap:10px; }
+  .hint b { color:var(--txt); font-weight:600; }
+  .hint svg.i { flex:none; margin-top:2px; }
   .sheet .sub { color:var(--dim); margin-bottom:16px; font-size:15px; }
   .who { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:10px; }
   .who button { min-height:64px; font-size:18px; justify-content:flex-start; }
@@ -138,7 +137,7 @@
   .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom)); z-index:15;
            background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:6px 6px 6px 16px; display:flex; align-items:center; gap:12px; max-width:calc(100% - 200px); }
 
-  /* Konto, Verlauf */
+  /* Minuten-Vergleich und Verlauf (Fenster über die Kopfzeile) */
   .acc + .friday { margin-top:14px; }
   .acc { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
   .acc .c { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
@@ -162,10 +161,6 @@
   .edit textarea { min-width:0; width:100%; resize:none; overflow:hidden; background:var(--card2); border:1px solid var(--line); border-radius:10px;
                   padding:11px 12px; min-height:46px; line-height:1.3; font:inherit; color:inherit; display:block; }
   .edit button { min-height:46px; padding:0; }
-  .tips { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
-  .tip { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
-  .tip b { display:block; margin-bottom:4px; }
-  .tip .s { color:var(--green); font-size:14px; margin-top:6px; }
 
   .welcome { max-width:620px; margin:40px auto; }
   .welcome h1 { font-size:26px; }
@@ -282,27 +277,98 @@ const SEED = [
   ['t62','Allgemein','Rauchmelder testen',180,10],
 ];
 
+// Gewohnheiten, die Arbeit sparen: erscheinen bei den passenden Aufgaben (Fenster beim Antippen)
+// und ab und zu als Fridays Kommentar nach dem Abhaken. [Titel, Text, Ersparnis, Aufgaben-Kennungen]
 const TIPS = [
-  ['Gleich wegräumen statt ablegen','Was du in der Hand hast, kommt direkt an seinen Platz. Abgelegtes „für später“ ist die Hauptquelle für Unordnung.','spart die große Aufräumaktion'],
-  ['Dusche abziehen','Nach jedem Duschen 30 Sekunden mit dem Abzieher über Glas und Fliesen. Kalk hat kaum eine Chance.','Bad-Putzen wird deutlich kürzer'],
-  ['Katzen bürsten','Jedes Haar in der Bürste landet nicht auf Couch, Stühlen, Treppe und in den Roboterbürsten. Besonders im Fellwechsel.','vermutlich der größte Hebel im Haus'],
-  ['Handsauger an der Treppe','Ein kabelloser Sauger, der direkt bei der Treppe hängt, macht aus dem Treppensaugen eine 3-Minuten-Sache.','kein Gerät holen, kein Kabel'],
-  ['Streumatte vor dem AR','Fängt die Streu ab, bevor die Katzen sie in die Diele tragen.','weniger Arbeit für Roboter und euch'],
-  ['Decken auf Lieblingsplätzen','Waschbare Decken auf Couch und Fensterbank: Waschen geht schneller als Polster absaugen.','Polster bleiben sauber'],
-  ['Flusensieb nach jedem Trocknen','Bei Katzenfell ist es schnell voll. Ein volles Sieb verlängert die Trockenzeit.','kürzere Trockengänge, sicherer'],
-  ['Waschmaschine offen lassen','Tür und Waschmittelfach nach dem Waschen offen lassen, damit alles trocknet. Verhindert Geruch in der Dichtung.','Reinigung bleibt kurz'],
-  ['Beim Kochen aufräumen','Während etwas köchelt: Benutztes in den Spüler, Fläche abwischen. Nach dem Essen bleibt kaum etwas.','ca. 10 Min. pro Abend'],
-  ['Spüler-Rhythmus','Abends starten, morgens ausräumen. Dann steht nie Geschirr in der Spüle.','Spüle bleibt frei'],
-  ['Putzzeug pro Raum','Je ein kleines Set in Bad, WCs und Küche. Wer nicht suchen muss, putzt öfter kurz zwischendurch.','senkt die Hemmschwelle'],
-  ['Von oben nach unten','Erst Staub wischen, dann saugen – sonst landet der Staub auf dem frisch gesaugten Boden.','keine doppelte Arbeit'],
-  ['Kühlschrank vor dem Einkauf','Einmal pro Woche reinschauen, Reste aufbrauchen, Abgelaufenes weg. Dann bleibt das Auswischen kurz.','spart auch Geld'],
-  ['Wartezeiten nutzen','Wasserkocher oder Kaffeemaschine laufen: Waschbecken abwischen, Spüler ausräumen.','summiert sich über die Woche'],
-  ['WC-Reiniger am Abend','Ein Spritzer am Abend, morgens kurz bürsten: Ein Kalkrand entsteht gar nicht erst.','kein Schrubben'],
-  ['Boden frei vor dem Roboter','Die Aufräumrunde am Abend vor dem Saugen: Kabel, Spielzeug der Katzen, Socken weg. Der Roboter bleibt nicht hängen und kommt überall hin.','kein Retten des Roboters, gründlicher gesaugt'],
-  ['Freie Flächen','Jedes Teil auf einer Ablage muss beim Staubwischen hochgehoben werden. Freie Flächen sind in Sekunden sauber.','Staubwischen geht schneller'],
-  ['Mehrere Wäschekörbe','Hell, dunkel, Handtücher: Das Sortieren fällt weg, eine Ladung ist sofort startklar.','ca. 5 Min. pro Wäsche'],
-  ['Wanne ab und zu laufen lassen','Selten genutzte Abflüsse trocknen aus und riechen. Einmal im Monat kurz Wasser laufen lassen.','kein Kanalgeruch'],
+  ['Gleich wegräumen statt ablegen','Was ihr in der Hand habt, kommt direkt an seinen Platz. Abgelegtes „für später“ ist die Hauptquelle für Unordnung.','spart die große Aufräumaktion',['t58']],
+  ['Dusche abziehen','Nach jedem Duschen 30 Sekunden mit dem Abzieher über Glas und Fliesen. Kalk hat kaum eine Chance.','Bad-Putzen wird deutlich kürzer',['t29','t35']],
+  ['Katzen bürsten','Jedes Haar in der Bürste landet nicht auf Couch, Stühlen, Treppe und in den Roboterbürsten. Besonders im Fellwechsel.','vermutlich der größte Hebel im Haus',['t16','t14','t28','t51','t52','t48']],
+  ['Handsauger an der Treppe','Ein kabelloser Sauger, der direkt bei der Treppe hängt, macht aus dem Treppensaugen eine 3-Minuten-Sache.','kein Gerät holen, kein Kabel',['t28']],
+  ['Streumatte vor dem AR','Fängt die Streu ab, bevor die Katzen sie in die Diele tragen.','weniger Arbeit für Roboter und euch',['t46','t19']],
+  ['Decken auf Lieblingsplätzen','Waschbare Decken auf Couch und Fensterbank: Waschen geht schneller als Polster absaugen.','Polster bleiben sauber',['t16','t17']],
+  ['Flusensieb nach jedem Trocknen','Bei Katzenfell ist es schnell voll. Ein volles Sieb verlängert die Trockenzeit.','kürzere Trockengänge, sicherer',['t24','t23']],
+  ['Waschmaschine offen lassen','Tür und Waschmittelfach nach dem Waschen offen lassen, damit alles trocknet. Verhindert Geruch in der Dichtung.','Reinigung bleibt kurz',['t25']],
+  ['Beim Kochen aufräumen','Während etwas köchelt: Benutztes in den Spüler, Fläche abwischen. Nach dem Essen bleibt kaum etwas.','ca. 10 Min. pro Abend',['t2','t3']],
+  ['Spüler-Rhythmus','Abends starten, morgens ausräumen. Dann steht nie Geschirr in der Spüle.','Spüle bleibt frei',['t1']],
+  ['Putzzeug pro Raum','Je ein kleines Set in Bad, WCs und Küche. Wer nicht suchen muss, putzt öfter kurz zwischendurch.','senkt die Hemmschwelle',['t27','t36','t30']],
+  ['Von oben nach unten','Erst Staub wischen, dann saugen – sonst landet der Staub auf dem frisch gesaugten Boden.','keine doppelte Arbeit',['t15','t59','t37']],
+  ['Kühlschrank vor dem Einkauf','Einmal pro Woche reinschauen, Reste aufbrauchen, Abgelaufenes weg. Dann bleibt das Auswischen kurz.','spart auch Geld',['t5','t4']],
+  ['Wartezeiten nutzen','Wasserkocher oder Kaffeemaschine laufen: Waschbecken abwischen, Spüler ausräumen.','summiert sich über die Woche',['t2','t1']],
+  ['WC-Reiniger am Abend','Ein Spritzer am Abend, morgens kurz bürsten: Ein Kalkrand entsteht gar nicht erst.','kein Schrubben',['t27','t36']],
+  ['Boden frei vor dem Roboter','Die Aufräumrunde am Abend vor dem Saugen: Kabel, Spielzeug der Katzen, Socken weg. Der Roboter bleibt nicht hängen und kommt überall hin.','kein Retten des Roboters, gründlicher gesaugt',['t58','t51','t52']],
+  ['Freie Flächen','Jedes Teil auf einer Ablage muss beim Staubwischen hochgehoben werden. Freie Flächen sind in Sekunden sauber.','Staubwischen geht schneller',['t15','t37','t21','t41']],
+  ['Mehrere Wäschekörbe','Hell, dunkel, Handtücher: Das Sortieren fällt weg, eine Ladung ist sofort startklar.','ca. 5 Min. pro Wäsche',['t23']],
 ];
+// Kurze Anleitungen für einzelne Aufgaben (eigene Einschätzung, keine Herstellerangaben)
+const HOWTO = {
+  t5: 'Gleich nach dem Einkauf-Check, wenn er fast leer ist. Fächer mit warmem Wasser und etwas Spülmittel, gut nachtrocknen.',
+  t6: 'Sieb unter fließendem Wasser ausbürsten, Sprüharme abnehmen und Düsen mit einem Zahnstocher freimachen.',
+  t7: 'Maschine leer, Reiniger einlegen, heißestes Programm. Am besten direkt nach „Sieb, Sprüharme, Türdichtung“.',
+  t8: 'Schale Wasser mit Zitronensaft 20 Minuten bei 150 °C in den Ofen, dann lässt sich vieles einfach abwischen.',
+  t9: 'Für die Kaffeemaschine lieber Zitronensäure oder den Entkalker des Herstellers als Essig – Essig kann Dichtungen angreifen.',
+  t10: 'Fettfilter senkrecht in den Geschirrspüler stellen, normales Programm.',
+  t11: 'Gerät vorsichtig vorziehen, Lüftungsgitter und Rückseite absaugen. Das spart Strom.',
+  t24: 'Wärmetauscher unter fließendem Wasser ausspülen, nicht bürsten (die Lamellen verbiegen leicht).',
+  t25: 'Flusensieb unten an der Maschine: vorher ein flaches Gefäß und ein Tuch darunterlegen, es kommt Wasser.',
+  t34: 'Haarfänger im Abfluss machen das zur 1-Minuten-Sache.',
+  t35: 'Hahnsiebe herausdrehen und über Nacht in Essig einlegen, Duschkopf in einen Beutel mit Essig hängen. Am nächsten Tag nur abspülen.',
+  t39: 'Bettwäsche ist dann ohnehin ab – am besten zusammen mit „Bettwäsche wechseln“.',
+  t45: 'Klos mit heißem Wasser und mildem Reiniger auswaschen, keine stark riechenden Mittel (die Katzen meiden sonst das Klo).',
+  t49: 'Bei drei Maine Coons wichtig: Schrauben nachziehen, wackelnde Ebenen sind die häufigste Schwachstelle.',
+  t61: 'Nicht in der prallen Sonne, sonst trocknet das Wasser zu schnell und gibt Streifen.',
+  t62: 'Prüfknopf drücken, bis es piept. Batterie wechseln, wenn es nur leise oder gar nicht piept.',
+};
+// Reihenfolge innerhalb von „Heute“: 1 erst starten (läuft/wirkt von selbst), 2 Staub und oben,
+// 3 normal, 4 Böden, 5 zum Schluss. Ohne Eintrag: 3.
+const PHASE = {
+  t1:1, t7:1, t9:1, t23:1, t25:1, t26:1, t35:1,
+  t15:2, t21:2, t37:2, t41:2, t59:2, t60:2, t11:2, t14:2, t16:2, t17:2, t48:2, t39:2,
+  t13:4, t20:4, t22:4, t28:4, t30:4, t42:4, t19:4,
+  t56:5, t12:5,
+};
+// Raumfolge für eine Runde durchs Haus: oben anfangen, Treppe, dann unten
+const ROOM_ORDER = ['Schlafzimmer','Gästezimmer','Zimmer 2','Bad DG','WC DG','Treppe','Büro','Wohnen','Essen','Küche','Speis','Diele','WC EG','TR/WR','Katzen','Roboter','Allgemein'];
+// Was gut zusammenpasst: [Aufgaben-Kennungen, warum]
+const GROUPS = [
+  [['t9','t35','t26'], 'Entkalker ist schon draußen'],
+  [['t6','t7'], 'gleiche Maschine: erst Sieb und Dichtung, dann der Leergang mit Reiniger'],
+  [['t4','t5','t11'], 'der Kühlschrank ist vor dem Einkauf fast leer'],
+  [['t3','t8','t10','t12'], 'die Küche ist eh im Putzmodus'],
+  [['t14','t16','t17','t48'], 'Fellrunde: der Handsauger ist schon in der Hand'],
+  [['t15','t16','t17','t18'], 'Wohnzimmer in einem Durchgang'],
+  [['t29','t30','t31','t32','t34','t35'], 'Bad in einem Durchgang, Boden zum Schluss'],
+  [['t27','t36'], 'WC-Reiniger ist schon in der Hand'],
+  [['t20','t21'], 'Büro: erst Schreibtisch und Staub, dann saugen'],
+  [['t37','t38','t39'], 'Schlafzimmer: Bett ist dann eh abgezogen'],
+  [['t23','t31','t38'], 'Handtücher und Bettwäsche gleich mitwaschen'],
+  [['t24','t25','t26','t22'], 'Waschraum in einem Aufwasch'],
+  [['t45','t46','t49'], 'Katzenecke in einem Durchgang'],
+  [['t51','t52','t54','t55'], 'Roboter-Wartung in einem Rutsch'],
+  [['t59','t60','t41'], 'das Staubtuch ist schon in der Hand'],
+  [['t56','t12'], 'der Mülleimer ist gerade leer'],
+];
+const phaseOf = t => PHASE[t.seed] || 3;
+const roomIdx = t => { const i = ROOM_ORDER.indexOf(t.room); return i < 0 ? ROOM_ORDER.length : i; };
+// Reihenfolge für eine Runde: erst starten, was von selbst läuft; dann von oben nach unten und Raum für Raum
+const byRound = (a, b) => (phaseOf(a.t) - phaseOf(b.t)) || (roomIdx(a.t) - roomIdx(b.t)) || (a.st.due - b.st.due);
+const tipsFor = t => t.seed ? TIPS.filter(x => x[3].includes(t.seed)) : [];
+// Aufgaben, die gut zu t passen und bald fällig sind (ohne tägliche, die stehen ohnehin auf der Liste)
+function companions(t) {
+  if (!t.seed) return [];
+  const out = new Map();
+  GROUPS.forEach(([ids, why]) => {
+    if (!ids.includes(t.seed)) return;
+    ids.forEach(s => {
+      const o = S.tasks.find(x => x.seed === s);
+      if (!o || o.id === t.id || o.every < 2 || out.has(o.id)) return;
+      const st = status(o);
+      // vorziehen lohnt sich, wenn sie ohnehin bald dran ist: höchstens ein Viertel des Rhythmus (2–30 Tage) zu früh
+      const win = Math.min(30, Math.max(leadDays(o), Math.round(o.every / 4)));
+      if (st.k === 'over' || st.k === 'today' || (st.days ?? 0) <= win) out.set(o.id, { t: o, st, why });
+    });
+  });
+  return [...out.values()].sort((a, b) => a.st.due - b.st.due);
+}
 
 const COLORS = ['#6f9fd8', '#d89a5f', '#7fbf86', '#c27fc9', '#d0c060', '#d07070'];
 const DAY = 864e5;
@@ -338,7 +404,7 @@ const OLD_SEED_NAMES = [
 // Gleicht die gespeicherten Aufgaben mit der Startliste dieser Version ab:
 // neue kommen dazu, entfernte fallen weg, geänderte werden übernommen –
 // außer in Feldern, die ihr am Gerät selbst bearbeitet habt (t.edited = {min: true, …}).
-// Verlauf, Konto und „zuletzt erledigt“ bleiben immer erhalten.
+// Verlauf, Minuten und „zuletzt erledigt“ bleiben immer erhalten.
 const SEED_FIELDS = ['room', 'name', 'every', 'min'];
 const editedField = (t, f) => t.edited === true || !!(t.edited && t.edited[f]);   // true = alter Speicherstand: alles
 function syncSeed() {
@@ -430,11 +496,11 @@ function applyPause() {
 // ---------- „Ich hab X Minuten“ ----------
 // die dringendsten offenen Aufgaben (Überfällig, Heute, Demnächst), die zusammen in die Zeit passen
 function timePick(max) {
-  const cand = S.tasks.filter(t => room === 'Alle' || t.room === room)
-    .map(t => ({ t, st: status(t) })).filter(x => x.st.k !== 'later').sort((a, b) => a.st.due - b.st.due);
+  const cand = S.tasks.map(t => ({ t, st: status(t) })).filter(x => x.st.k !== 'later').sort((a, b) => a.st.due - b.st.due);
   const pick = []; let sum = 0;
   cand.forEach(x => { if (sum + x.t.min <= max) { pick.push(x); sum += x.t.min; } });
-  return { pick, sum };
+  // ausgewählt wird nach Dringlichkeit, angezeigt als Runde durchs Haus
+  return { pick: pick.sort(byRound), sum };
 }
 
 // ---------- Rhythmus-Vorschläge aus dem Verlauf ----------
@@ -567,11 +633,18 @@ function quipFor(e) {
   if (e.skip) return 'Notiert: war nicht nötig. Ich merke mir das.';
   const who = e.who.map(id => prof(id)?.name).filter(Boolean);
   const credit = !e.task ? 'Spontaneinsatz notiert' : who.length > 1 ? 'Notiert für euch beide' : who.length ? `Notiert für ${who[0]}` : 'Notiert';
+  // jedes dritte Mal statt eines Spruchs eine passende Gewohnheit, die Arbeit spart
+  const t = e.task && S.tasks.find(x => x.id === e.task);
+  const habits = t ? tipsFor(t) : [];
+  if (habits.length && hashPick([0, 1, 2], e.id) === 0) {
+    const h = hashPick(habits, e.id + 'h');
+    return `${credit}. Kleiner Tipp: ${h[1]}`;
+  }
   return `${credit}. ${hashPick(QUIPS[e.room] || QUIPS[''], e.id)}`;
 }
 
 // ---------- Ansicht ----------
-let tab = 'tasks', room = 'Alle', showLater = false, toastEntry = null;
+let tab = 'tasks', showLater = false, toastEntry = null;
 let pendingBuy = false, timeMax = 0, backToTime = 0;
 
 function render() {
@@ -580,11 +653,12 @@ function render() {
   const sum = minutesBy(ACCOUNT_DAYS);
   const nBuy = (S.buy || []).length;
   const head = `<header><h1>${ic('house')} Friday</h1>
-    <div class="score" title="Minuten der letzten ${ACCOUNT_DAYS} Tage">${S.profiles.map(p =>
-      `<span class="s"><span class="dot" style="background:${p.color}"></span>${esc(p.name)} ${Math.round(sum[p.id])}′</span>`).join('')}</div></header>
-    <nav>${[['tasks','list','Aufgaben'],['buy','cart',`Nachkaufen${nBuy ? ` (${nBuy})` : ''}`],['account','scale','Konto'],['tips','bulb','Tipps'],['settings','settings','Einstellungen']]
+    <button class="score ghost" data-act="stats" title="Wer hat wie viel gemacht? Letzte ${ACCOUNT_DAYS} Tage und Verlauf">${S.profiles.map(p =>
+      `<span class="s"><span class="dot" style="background:${p.color}"></span>${esc(p.name)} ${Math.round(sum[p.id])}′</span>`).join('')}${ic('scale')}</button></header>
+    <nav>${[['tasks','list','Aufgaben'],['buy','cart',`Nachkaufen${nBuy ? ` (${nBuy})` : ''}`],['settings','settings','Einstellungen']]
       .map(([k, i, l]) => `<button data-act="tab" data-v="${k}" class="${tab === k ? 'on' : ''}">${ic(i)} ${l}</button>`).join('')}</nav>`;
-  const body = { tasks: viewTasks, buy: viewBuy, account: viewAccount, tips: viewTips, settings: viewSettings }[tab]();
+  if (!['tasks', 'buy', 'settings'].includes(tab)) tab = 'tasks';
+  const body = { tasks: viewTasks, buy: viewBuy, settings: viewSettings }[tab]();
   $('#app').innerHTML = head + '<main>' + body + '</main>' +
     (tab === 'tasks' ? `<button class="fab primary" data-act="spont">${ic('plus')} Spontane Aufgabe</button>` : '');
   renderToast();
@@ -598,16 +672,12 @@ window.addEventListener('resize', fitAreas);
 document.addEventListener('input', e => { if (e.target.matches('.edit textarea')) fitAreas(); });
 
 function viewTasks() {
-  const all = S.tasks.map(t => ({ t, st: status(t) }));
-  const rooms = [...new Set(S.tasks.map(t => t.room))];
-  const openCount = r => all.filter(x => (r === 'Alle' || x.t.room === r) && (x.st.k === 'over' || x.st.k === 'today')).length;
-  let h = `<div class="chips">${['Alle', ...rooms].map(r => {
-    const n = openCount(r);
-    return `<button data-act="room" data-v="${esc(r)}" class="${room === r ? 'on' : ''}">${esc(r)}${n ? ` <span class="n">${n}</span>` : ''}</button>`;
-  }).join('')}</div>`;
-  const list = all.filter(x => room === 'Alle' || x.t.room === room).sort((a, b) => a.st.due - b.st.due);
+  const list = S.tasks.map(t => ({ t, st: status(t) })).sort((a, b) => a.st.due - b.st.due);
+  let h = '';
   const group = (k, title, cls, hint, size) => {
     const g = list.filter(x => x.st.k === k);
+    // offene Aufgaben als Runde durchs Haus sortieren, die übrigen nach Fälligkeit
+    if (k === 'over' || k === 'today') g.sort(byRound);
     if (!g.length) return '';
     const mins = g.reduce((a, x) => a + x.t.min, 0);
     return `<h2 class="${cls}">${title} · ${g.length} · ${mins} Min.</h2>${hint ? `<p class="note" style="margin-top:-4px">${hint}</p>` : ''}<div class="grid ${size}">${g.map(x => card(x, size)).join('')}</div>`;
@@ -616,16 +686,15 @@ function viewTasks() {
   const open = list.filter(x => x.st.k === 'over' || x.st.k === 'today');
   const nOver = open.filter(x => x.st.k === 'over').length;
   const openMin = open.reduce((a, x) => a + x.t.min, 0);
-  const where = room === 'Alle' ? '' : ` · ${esc(room)}`;
   h = (open.length
-    ? `<div class="summary">Heute noch ${open.length} ${open.length === 1 ? 'Aufgabe' : 'Aufgaben'} · ${openMin} Min.<span class="sub2">${nOver ? `<span style="color:var(--red)">davon ${nOver} überfällig</span>` : ''}${where}</span></div>`
-    : `<div class="summary done">${ic('check-big')} Alles erledigt<span class="sub2">${where}</span></div>`)
+    ? `<div class="summary">Heute noch ${open.length} ${open.length === 1 ? 'Aufgabe' : 'Aufgaben'} · ${openMin} Min.<span class="sub2">${nOver ? `<span style="color:var(--red)">davon ${nOver} überfällig</span>` : ''}</span></div>`
+    : `<div class="summary done">${ic('check-big')} Alles erledigt</div>`)
     .replace(/<\/div>$/, `<button class="ghost timebtn" data-act="time">${ic('timer')} Ich hab … Minuten</button></div>`)
     + `<div class="friday">${ic('sparkles')}${SAY}<span>${esc(fridayLine(list))}</span></div>` + banners() + h;
   const card = ({ t, st }, size) => `<button class="task ${st.k} ${size || ''}" data-act="open" data-v="${t.id}">
       <span class="bar"></span>
       <span class="t"><span class="nm">${esc(t.name)}</span>
-      <span class="meta">${esc(t.room)} · ${whenText(st)}</span></span>
+      <span class="meta">${esc(t.room)} · ${whenText(st)}${size === 'big' && phaseOf(t) === 1 ? ' · <span class="first">zuerst starten</span>' : ''}</span></span>
       <span class="min">${t.min}′</span></button>`;
   h += group('over', 'Überfällig', 'over', '', 'big') + group('today', 'Heute', 'today', '', 'big');
   h += group('soon', 'Demnächst', '', 'Kann vorgezogen werden. Je länger der Rhythmus, desto früher erscheint eine Aufgabe hier: 2 bis 7 Tage vor dem Fälligkeitstag.', 'small');
@@ -634,8 +703,6 @@ function viewTasks() {
     h += showLater ? group('later', 'Noch nicht dran', '', '', 'small') + `<button class="more ghost" data-act="later">Ausblenden</button>`
                    : `<button class="more ghost" data-act="later">Noch nicht dran anzeigen (${later.length})</button>`;
   }
-  const tip = TIPS[Math.floor(Date.now() / DAY) % TIPS.length];
-  h += `<div class="tipday">${ic('bulb')}<span><b>${esc(tip[0])}:</b> ${esc(tip[1])}</span></div>`;
   return h;
 }
 
@@ -698,9 +765,13 @@ function viewAccount() {
   return h;
 }
 
-function viewTips() {
-  return `<p class="note">Die größte Zeitersparnis kommt nicht vom schnelleren Putzen, sondern davon, dass Schmutz gar nicht erst festsitzt. Die Angaben sind grobe Schätzungen.</p>
-    <div class="tips">${TIPS.map(([t, d, s]) => `<div class="tip"><b>${esc(t)}</b>${esc(d)}<div class="s">${esc(s)}</div></div>`).join('')}</div>`;
+// Minuten-Vergleich und Verlauf als Fenster (Antippen der Minuten oben rechts)
+let statsOpen = false;
+function openStats() {
+  statsOpen = true;
+  modal(`<h3>${ic('scale')} Wer hat wie viel gemacht?</h3>${viewAccount()}
+    <div class="row"><button class="ghost" data-act="close">${ic('x')} Schließen</button></div>`);
+  $('#layer .sheet').classList.add('wide');
 }
 
 function viewSettings() {
@@ -724,7 +795,7 @@ function viewSettings() {
   if (S.profiles.length < 4) h += `<button data-act="addprof">${ic('plus')} Profil hinzufügen</button>`;
 
   h += `<h2>${ic('pause')} Pause</h2><p class="note">Für Urlaub oder Krankheit. Ist die Pause vorbei, rücken alle Aufgaben, die in der Pause fällig geworden wären,
-    um die Pausenlänge nach hinten. Das Konto bleibt unverändert. Eine Pause kann man auch nachträglich eintragen.</p>`;
+    um die Pausenlänge nach hinten. Die Minuten bleiben unverändert. Eine Pause kann man auch nachträglich eintragen.</p>`;
   if (S.pause) {
     const p = S.pause, active = Date.now() >= p.from;
     h += `<div class="banner"><span>${active ? 'Pause läuft' : 'Pause geplant'}: ${fmtDate(p.from)} bis ${fmtDate(p.to - 1)}</span>
@@ -790,7 +861,7 @@ function renderWelcome() {
 
 // ---------- Fenster ----------
 function modal(html) { $('#layer').innerHTML = `<div class="ov" data-act="close"><div class="sheet">${html}</div></div>`; }
-function closeModal() { $('#layer').innerHTML = ''; backToTime = 0; }
+function closeModal() { $('#layer').innerHTML = ''; backToTime = 0; statsOpen = false; }
 
 function whoButtons(extra) {
   return `<div class="who">${S.profiles.map(p => `<button data-act="${extra}" data-v="${p.id}">
@@ -808,8 +879,14 @@ function openTaskModal(id) {
     ? `<div class="note" style="margin-top:0">${ic('cart')} ${esc(t.buy)} steht schon auf der Nachkauf-Liste.</div>`
     : `<button class="buyt" data-act="buytoggle">${ic('cart')} ${esc(t.buy)} nachkaufen?</button>`;
   const lastE = [...S.log].reverse().find(e => e.task === id);
+  const how = t.seed && HOWTO[t.seed];
+  const habits = tipsFor(t);
+  const comp = companions(t);
   modal(`<h3>${esc(t.name)}</h3>
     <div class="sub">${esc(t.room)} · ${t.min} Min. · ${everyText(t.every)} · ${whenText(st)}${lastE ? `<br>Zuletzt: ${ago(lastE.ts)}, ${lastE.who.map(i => esc(prof(i)?.name || '?')).join(' + ')}` : ''}</div>
+    ${how ? `<div class="hint">${ic('bulb')}<span><b>So geht's leichter:</b> ${esc(how)}</span></div>` : ''}
+    ${habits.length ? `<div class="hint">${ic('sparkles')}<span><b>Spart künftig Arbeit:</b> ${habits.map(x => `${esc(x[0])} – ${esc(x[1])}`).join('<br>')}</span></div>` : ''}
+    ${comp.length ? `<div class="hint">${ic('list')}<span><b>Passt gut dazu:</b> ${comp.map(c => `${esc(c.t.name)} (${whenText(c.st)})`).join(', ')}. ${esc(comp[0].why[0].toUpperCase() + comp[0].why.slice(1))}.</span></div>` : ''}
     ${buyRow}
     <div class="note" style="margin-top:0">Wer hat es erledigt?</div>
     ${whoButtons('done')}
@@ -822,14 +899,14 @@ function openTime(max) {
   if (max) {
     const { pick, sum } = timePick(max);
     body = pick.length
-      ? `<div class="note">${pick.length} ${pick.length === 1 ? 'Aufgabe' : 'Aufgaben'} · ${sum} Min. · die dringendsten zuerst. Antippen zum Abhaken.</div>
+      ? `<div class="note">${pick.length} ${pick.length === 1 ? 'Aufgabe' : 'Aufgaben'} · ${sum} Min. · gleich in sinnvoller Reihenfolge. Antippen zum Abhaken.</div>
          <div class="grid" style="grid-template-columns:1fr">${pick.map(({ t, st }) => `<button class="task ${st.k}" data-act="open" data-v="${t.id}" data-from="time">
-           <span class="bar"></span><span class="t"><span class="nm">${esc(t.name)}</span><span class="meta">${esc(t.room)} · ${whenText(st)}</span></span>
+           <span class="bar"></span><span class="t"><span class="nm">${esc(t.name)}</span><span class="meta">${esc(t.room)} · ${whenText(st)}${phaseOf(t) === 1 ? ' · <span class="first">zuerst starten</span>' : ''}</span></span>
            <span class="min">${t.min}′</span></button>`).join('')}</div>`
       : `<div class="empty">In ${max} Minuten passt gerade nichts Offenes. Gönnt euch einen Kaffee.</div>`;
   }
   modal(`<h3>Wie viel Zeit habt ihr?</h3>
-    <div class="friday" style="margin:0 0 14px">${ic('sparkles')}${SAY}<span>${max ? `${max} Minuten? Hier mein Vorschlag – die dringendsten zuerst.` : 'Sagt mir, wie viel Zeit ihr habt. Ich plane den Rest.'}${room !== 'Alle' ? ' Nur ' + esc(room) + '.' : ''}</span></div>
+    <div class="friday" style="margin:0 0 14px">${ic('sparkles')}${SAY}<span>${max ? `${max} Minuten? Hier mein Vorschlag – das Dringendste, als Runde durchs Haus.` : 'Sagt mir, wie viel Zeit ihr habt. Ich plane den Rest.'}</span></div>
     <div class="mins">${[10, 15, 20, 30, 45, 60].map(m => `<button data-act="time" data-v="${m}" class="${m === max ? 'on' : ''}">${m} Min.</button>`).join('')}</div>
     <div style="margin-top:14px">${body}</div>
     <div class="row"><button class="ghost" data-act="close">${ic('x')} Schließen</button></div>`);
@@ -842,12 +919,26 @@ function finishTask(who) {
     else { addLog({ id: uid(), ts: Date.now(), task: t.id, name: t.name, room: t.room, min: 0, who: [], skip: true, prev: t.last }); t.last = Date.now(); save(); }
   }
   render();
-  if (backToTime) openTime(backToTime); else closeModal();
+  // erledigt (nicht „war nicht nötig“): passende Aufgaben, die bald dran sind, gleich vorschlagen
+  const comp = t && who ? companions(t) : [];
+  if (backToTime) openTime(backToTime);
+  else if (comp.length) openCompanions(t, comp);
+  else closeModal();
   if (t && voiceCfg().onDone) { const e = S.log.find(x => x.id === toastEntry); if (e) speak(quipFor(e)); }
+}
+function openCompanions(t, comp) {
+  const why = [...new Set(comp.map(c => c.why))].map(w => w[0].toUpperCase() + w.slice(1)).join('. ');
+  modal(`<h3>Gleich mitmachen?</h3>
+    <div class="friday" style="margin:0 0 14px">${ic('sparkles')}${SAY}<span>Wo ihr schon dabei seid: ${comp.length === 1 ? 'Das hier passt dazu' : 'Das hier passt dazu'} und ist bald fällig. ${esc(why)}.</span></div>
+    <div class="grid" style="grid-template-columns:1fr">${comp.map(({ t: o, st }) => `<button class="task ${st.k}" data-act="open" data-v="${o.id}">
+      <span class="bar"></span><span class="t"><span class="nm">${esc(o.name)}</span><span class="meta">${esc(o.room)} · ${whenText(st)}</span></span>
+      <span class="min">${o.min}′</span></button>`).join('')}</div>
+    <div class="row"><button class="ghost" data-act="close">${ic('x')} Nein danke</button>
+      ${toastEntry ? `<button class="ghost" data-act="undo" data-v="${toastEntry}" data-close="1">${ic('undo')} Doch nicht erledigt</button>` : ''}</div>`);
 }
 function openSpont() {
   spont = { name: '', min: 10 };
-  modal(`<h3>Spontane Aufgabe</h3><div class="sub">Zählt einmalig aufs Konto, z. B. Gästezimmer herrichten oder ein Katzenmalheur.</div>
+  modal(`<h3>Spontane Aufgabe</h3><div class="sub">Zählt einmalig zu den Minuten, z. B. Gästezimmer herrichten oder ein Katzenmalheur.</div>
     <input id="sp-name" placeholder="Was wurde gemacht?" maxlength="60" style="width:100%">
     <label class="f">Minuten</label>
     <div class="mins">${[5, 10, 15, 20, 30, 45, 60, 90].map(m => `<button data-act="spmin" data-v="${m}" class="${m === 10 ? 'on' : ''}">${m}</button>`).join('')}</div>
@@ -923,7 +1014,6 @@ document.addEventListener('click', e => {
   if (act === 'close') { if (el.classList.contains('ov') && e.target !== el) return; closeModal(); return; }
   switch (act) {
     case 'tab': tab = v; render(); window.scrollTo(0, 0); break;
-    case 'room': room = v; render(); break;
     case 'later': showLater = !showLater; render(); break;
     case 'open': backToTime = el.dataset.from === 'time' ? timeMax : 0; openTaskModal(v); break;
     case 'done': finishTask(v); break;
@@ -964,10 +1054,11 @@ document.addEventListener('click', e => {
       addLog({ id: uid(), ts: Date.now(), task: null, name, room: '', min: spont.min, who: v === '*' ? S.profiles.map(p => p.id) : [v] });
       closeModal(); render(); break;
     }
-    case 'undo': undoEntry(v); render(); break;
+    case 'undo': undoEntry(v); if (el.dataset.close) closeModal(); render(); if (statsOpen) openStats(); break;
+    case 'stats': openStats(); break;
     case 'color': { const p = prof(el.dataset.p); if (p) { p.color = v; save(); render(); } break; }
     case 'addprof': S.profiles.push({ id: uid(), name: 'Person ' + (S.profiles.length + 1), color: COLORS[S.profiles.length % COLORS.length] }); save(); render(); break;
-    case 'delprof': if (confirm('Profil löschen? Der Verlauf bleibt, zählt aber nicht mehr fürs Konto.')) { S.profiles = S.profiles.filter(p => p.id !== v); save(); render(); } break;
+    case 'delprof': if (confirm('Profil löschen? Der Verlauf bleibt, zählt aber nicht mehr bei den Minuten.')) { S.profiles = S.profiles.filter(p => p.id !== v); save(); render(); } break;
     case 'addtask': S.tasks.push({ id: uid(), custom: true, room: 'Allgemein', name: 'Neue Aufgabe', every: 7, min: 10, last: Date.now() }); save(); render(); break;
     case 'deltask': { const t = S.tasks.find(x => x.id === v); if (t && confirm(`„${t.name}“ löschen?`)) { if (t.seed) (S.removedSeeds = S.removedSeeds || []).push(t.seed); S.tasks = S.tasks.filter(x => x.id !== v); save(); render(); } break; }
     case 'export': exportData(); break;
