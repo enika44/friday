@@ -24,7 +24,8 @@
   :root {
     --bg:#000; --card:#111214; --card2:#1a1c20; --line:#26292f;
     --txt:#d8dae0; --dim:#8a8f9a; --faint:#5c616b;
-    --acc:#8b74c9; --red:#c96a6a; --amber:#c9a25a; --green:#6fae7a;
+    --acc:#c9ccd3; --red:#d06a6a; --orange:#e08a45; --yellow:#d9c84e; --green:#6fae7a;
+    --friday:#b3a4dc;   /* Lila nur für Friday (Sätze und Funken) */
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; background:var(--bg); color:var(--txt); }
@@ -59,12 +60,12 @@
   nav::-webkit-scrollbar { display:none; }
 
   h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:18px 0 8px; font-weight:600; display:flex; gap:8px; align-items:center; }
-  h2.over { color:var(--red); } h2.today { color:var(--amber); }
+  h2.over { color:var(--red); } h2.today { color:var(--orange); } h2.soon { color:var(--yellow); } h2.later { color:var(--green); }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:8px; }
   .task { display:flex; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:14px;
           padding:12px 14px; min-height:64px; text-align:left; width:100%; justify-content:flex-start; }
   .task .bar { width:4px; align-self:stretch; border-radius:2px; background:var(--faint); flex:none; }
-  .task.over .bar { background:var(--red); } .task.today .bar { background:var(--amber); } .task.soon .bar { background:var(--acc); }
+  .task.over .bar { background:var(--red); } .task.today .bar { background:var(--orange); } .task.soon .bar { background:var(--yellow); } .task.later .bar { background:var(--green); }
   .task .t { flex:1; min-width:0; }
   .task .nm { display:block; }
   .task .meta { display:block; font-size:14px; color:var(--dim); margin-top:2px; }
@@ -97,7 +98,7 @@
   .summary .sub2 { font-size:18px; font-weight:400; color:var(--dim); }
   .summary.over { color:var(--red); }
   .summary.done { color:var(--green); }
-  .friday { display:flex; gap:10px; align-items:flex-start; color:#b3a4dc; font-style:italic; font-size:18px; margin:-4px 0 14px; }
+  .friday { display:flex; gap:10px; align-items:flex-start; color:var(--friday); font-style:italic; font-size:18px; margin:-4px 0 14px; }
   .friday svg.i { margin-top:2px; }
   .friday .say { order:3; margin:-6px 0 -6px auto; padding:6px 10px; font-style:normal; flex:none; }
   .friday .say svg.i { margin:0; }
@@ -119,7 +120,7 @@
   .sheet { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; width:min(560px, 100%); max-height:90vh; overflow:auto; }
   .sheet h3 { margin:0 0 4px; font-size:20px; display:flex; align-items:center; gap:8px; }
   .sheet.wide { width:min(760px, 100%); }
-  .first { color:var(--amber); }
+  .first { color:var(--txt); font-weight:600; }
   .hint { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:0 0 12px; font-size:15px; color:var(--dim); display:flex; gap:10px; }
   .hint b { color:var(--txt); font-weight:600; }
   .hint svg.i { flex:none; margin-top:2px; }
@@ -697,10 +698,10 @@ function viewTasks() {
       <span class="meta">${esc(t.room)} · ${whenText(st)}${size === 'big' && phaseOf(t) === 1 ? ' · <span class="first">zuerst starten</span>' : ''}</span></span>
       <span class="min">${t.min}′</span></button>`;
   h += group('over', 'Überfällig', 'over', '', 'big') + group('today', 'Heute', 'today', '', 'big');
-  h += group('soon', 'Demnächst', '', 'Kann vorgezogen werden. Je länger der Rhythmus, desto früher erscheint eine Aufgabe hier: 2 bis 7 Tage vor dem Fälligkeitstag.', 'small');
+  h += group('soon', 'Demnächst', 'soon', 'Kann vorgezogen werden. Je länger der Rhythmus, desto früher erscheint eine Aufgabe hier: 2 bis 7 Tage vor dem Fälligkeitstag.', 'small');
   const later = list.filter(x => x.st.k === 'later');
   if (later.length) {
-    h += showLater ? group('later', 'Noch nicht dran', '', '', 'small') + `<button class="more ghost" data-act="later">Ausblenden</button>`
+    h += showLater ? group('later', 'Noch nicht dran', 'later', '', 'small') + `<button class="more ghost" data-act="later">Ausblenden</button>`
                    : `<button class="more ghost" data-act="later">Noch nicht dran anzeigen (${later.length})</button>`;
   }
   return h;
