@@ -1106,8 +1106,31 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('wn')) $('[data-act="start"]').click();
   if (e.key === 'Enter' && e.target.id === 'buy-new') $('[data-act="buyadd"]').click();
 });
+// ---------- Neue Fassung von selbst laden ----------
+// Auf dem Homebildschirm bleibt Friday oft im Hintergrund offen und lädt nie neu. Darum beim Öffnen und
+// beim Zurückkehren (höchstens alle 2 Minuten) die Seite frisch abrufen und die Versionsnummer vergleichen.
+// Bei jeder Änderung, die hochgeladen wird, APP_VERSION erhöhen (Datum + Buchstabe).
+const APP_VERSION = '2026-12-21b';
+let lastCheck = 0;
+async function checkUpdate() {
+  if (location.protocol === 'file:' || Date.now() - lastCheck < 120000) return;
+  lastCheck = Date.now();
+  try {
+    const r = await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' });
+    const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
+    // nur neu laden, wenn gerade kein Fenster offen ist (sonst ginge eine Eingabe verloren)
+    // je neuer Fassung nur ein Versuch pro Sitzung, damit es nie zu einer Neulade-Schleife kommt
+    if (m && m[1] !== APP_VERSION && !$('#layer').innerHTML && sessionStorage.getItem('hp.tried') !== m[1]) {
+      sessionStorage.setItem('hp.tried', m[1]);
+      location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]));
+    }
+  } catch (e) {}   // offline: einfach weiter mit der vorhandenen Fassung
+}
+// die Zusatzangabe ?v=… nach dem Laden wieder aus der Adresse nehmen
+if (location.search) history.replaceState(null, '', location.pathname);
 // Nur neu rechnen, wenn die Seite wieder sichtbar wird (z. B. iPad entsperrt) – kein Zeitgeber im Hintergrund
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S && !$('#layer').innerHTML) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); if (S && !$('#layer').innerHTML) render(); } });
+checkUpdate();
 window.addEventListener('pageshow', () => { if (S) render(); });
 syncSeed();
 render();
