@@ -54,7 +54,8 @@
   nav button.on { color:var(--txt); border-color:var(--acc); }
 
   main { padding:14px 18px 120px; max-width:1200px; margin:0 auto; }
-  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px; scrollbar-width:none; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px; scrollbar-width:none; padding-right:48px;
+          -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 48px), transparent); }
   .chips::-webkit-scrollbar, nav::-webkit-scrollbar { display:none; }
   nav { scrollbar-width:none; }
   .chips button { border-radius:999px; min-height:40px; padding:6px 14px; white-space:nowrap; color:var(--dim); font-size:15px; }
@@ -124,10 +125,11 @@
   .mins button.on { border-color:var(--acc); color:var(--txt); }
 
   /* Meldung unten */
-  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(20px + env(safe-area-inset-bottom)); z-index:15;
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(84px + env(safe-area-inset-bottom)); z-index:15;
            background:var(--card2); border:1px solid var(--line); border-radius:14px; padding:6px 6px 6px 16px; display:flex; align-items:center; gap:12px; max-width:calc(100% - 200px); }
 
   /* Konto, Verlauf */
+  .acc + .friday { margin-top:14px; }
   .acc { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; }
   .acc .c { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
   .acc .big { font-size:30px; font-weight:600; }
@@ -144,9 +146,11 @@
   .colors { display:flex; gap:6px; }
   .colors button { width:44px; min-height:44px; padding:0; border-radius:50%; border:2px solid transparent; }
   .colors button.on { border-color:var(--txt); }
-  .edit { display:grid; grid-template-columns: 1fr 150px 90px 90px 52px; gap:6px; align-items:center; margin-bottom:6px; }
+  .edit { display:grid; grid-template-columns: 1fr 165px 80px 80px 52px; gap:6px; align-items:center; margin-bottom:6px; }
   .edit.head { color:var(--dim); font-size:13px; }
   .edit input { min-width:0; width:100%; }
+  .edit textarea { min-width:0; width:100%; resize:none; overflow:hidden; background:var(--card2); border:1px solid var(--line); border-radius:10px;
+                  padding:11px 12px; min-height:46px; line-height:1.3; font:inherit; color:inherit; display:block; }
   .edit button { min-height:46px; padding:0; }
   .tips { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
   .tip { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
@@ -555,7 +559,14 @@ function render() {
   $('#app').innerHTML = head + '<main>' + body + '</main>' +
     (tab === 'tasks' ? `<button class="fab primary" data-act="spont">${ic('plus')} Spontane Aufgabe</button>` : '');
   renderToast();
+  fitAreas();
 }
+// mehrzeilige Namensfelder so hoch wie ihr Text (damit nichts abgeschnitten wird)
+function fitAreas() {
+  document.querySelectorAll('.edit textarea').forEach(a => { a.style.height = 'auto'; a.style.height = a.scrollHeight + 2 + 'px'; });
+}
+window.addEventListener('resize', fitAreas);
+document.addEventListener('input', e => { if (e.target.matches('.edit textarea')) fitAreas(); });
 
 function viewTasks() {
   const all = S.tasks.map(t => ({ t, st: status(t) }));
@@ -699,7 +710,7 @@ function viewSettings() {
     <div class="edit head"><span>Aufgabe</span><span>Raum</span><span>Tage</span><span>Minuten</span><span></span></div>`;
   [...S.tasks].sort((a, b) => a.room.localeCompare(b.room, 'de') || a.name.localeCompare(b.name, 'de')).forEach(t => {
     h += `<div class="edit">
-      <input data-edit="${t.id}" data-f="name" value="${esc(t.name)}" aria-label="Aufgabe">
+      <textarea data-edit="${t.id}" data-f="name" rows="1" maxlength="80" aria-label="Aufgabe">${esc(t.name)}</textarea>
       <input data-edit="${t.id}" data-f="room" value="${esc(t.room)}" list="rooms" aria-label="Raum">
       <input data-edit="${t.id}" data-f="every" type="number" inputmode="decimal" min="0.25" step="0.5" value="${t.every}" aria-label="Tage">
       <input data-edit="${t.id}" data-f="min" type="number" inputmode="numeric" min="1" value="${t.min}" aria-label="Minuten">
@@ -963,6 +974,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
+  if (e.key === 'Enter' && e.target.matches('.edit textarea')) { e.preventDefault(); e.target.blur(); }
   if (e.key === 'Enter' && e.target.id && e.target.id.startsWith('wn')) $('[data-act="start"]').click();
   if (e.key === 'Enter' && e.target.id === 'buy-new') $('[data-act="buyadd"]').click();
 });
