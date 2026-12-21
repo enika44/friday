@@ -82,6 +82,16 @@
   .task.big .meta { font-size:15px; margin-top:4px; }
   .task.big .min { font-size:19px; color:var(--txt); }
   .task.big .bar { width:6px; }
+  /* großes iPad (13 Zoll quer): mehr Breite nutzen, Heute-Aufgaben größer */
+  @media (min-width:1300px) {
+    main { max-width:1440px; }
+    .grid.big { gap:14px; }
+    .task.big { padding:22px 24px; min-height:112px; gap:16px; border-radius:16px; }
+    .task.big .nm { font-size:28px; line-height:1.22; }
+    .task.big .meta { font-size:17px; margin-top:6px; }
+    .task.big .min { font-size:24px; }
+    .task.big .bar { width:8px; }
+  }
   .grid.small { grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:6px; }
   .task.small { min-height:52px; padding:8px 12px; }
   .task.small .nm { font-size:15px; color:var(--dim); }
@@ -206,7 +216,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n
 // [feste Kennung, Raum, Aufgabe, alle wie viele Tage, Minuten, (Nachkauf-Artikel)]
 // Bei jeder Änderung dieser Liste SEED_VERSION erhöhen: Geräte gleichen ihre Aufgaben dann beim
 // nächsten Öffnen ab (siehe syncSeed). Kennungen nie wiederverwenden, neue Aufgaben bekommen neue (t63 …).
-const SEED_VERSION = 3;
+const SEED_VERSION = 4;
 const SEED = [
   ['t1','Küche','Geschirrspüler ein- und ausräumen',1,10],
   ['t2','Küche','Arbeitsfläche und Kochfeld abwischen',1,5],
@@ -240,9 +250,8 @@ const SEED = [
   ['t30','Bad DG','Bad-Boden wischen',7,10],
   ['t31','Bad DG','Handtücher und Badematte wechseln',7,5],
   ['t32','Bad DG','Badewanne: Wasser laufen lassen, auswischen',30,5],
-  ['t33','Bad DG','Unter und hinter der Wanne saugen',30,5],
   ['t34','Bad DG','Abflüsse von Haaren befreien',30,10],
-  ['t35','Bad DG','Duschkopf und Perlatoren entkalken, Fugen bürsten',90,20],
+  ['t35','Bad DG','Duschkopf und Hahnsiebe entkalken, Fugen bürsten',90,20],
   ['t36','WC DG','WC DG gründlich, inkl. Boden',7,15],
   ['t37','Schlafzimmer','Staub wischen, Nachttische',7,10],
   ['t38','Schlafzimmer','Bettwäsche wechseln',14,15],
