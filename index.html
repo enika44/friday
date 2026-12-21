@@ -212,7 +212,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n
 // [feste Kennung, Raum, Aufgabe, alle wie viele Tage, Minuten, (Nachkauf-Artikel)]
 // Bei jeder Änderung dieser Liste SEED_VERSION erhöhen: Geräte gleichen ihre Aufgaben dann beim
 // nächsten Öffnen ab (siehe syncSeed). Kennungen nie wiederverwenden, neue Aufgaben bekommen neue (t63 …).
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 const SEED = [
   ['t1','Küche','Geschirrspüler ein- und ausräumen',1,10],
   ['t2','Küche','Arbeitsfläche und Kochfeld abwischen',1,5],
@@ -258,7 +258,6 @@ const SEED = [
   ['t43','Katzen','Katzenklos ausschaufeln',0.5,5],
   ['t44','Katzen','Näpfe spülen, frisches Wasser',1,5],
   ['t45','Katzen','Streu komplett wechseln, Klos auswaschen',21,25,'Katzenstreu'],
-  ['t46','Katzen','Streumatte vor dem AR ausschütteln',3,2],
   ['t47','Katzen','Katzen bürsten',3,15],
   ['t48','Katzen','Kratzbaum absaugen',7,10],
   ['t49','Katzen','Kratzbaum gründlich, Schrauben prüfen',30,15],
@@ -285,7 +284,7 @@ const TIPS = [
   ['Dusche abziehen','Nach jedem Duschen 30 Sekunden mit dem Abzieher über Glas und Fliesen. Kalk hat kaum eine Chance.','Bad-Putzen wird deutlich kürzer',['t29','t35']],
   ['Katzen bürsten','Jedes Haar in der Bürste landet nicht auf Couch, Stühlen, Treppe und in den Roboterbürsten. Besonders im Fellwechsel.','vermutlich der größte Hebel im Haus',['t16','t14','t28','t51','t52','t48']],
   ['Handsauger an der Treppe','Ein kabelloser Sauger, der direkt bei der Treppe hängt, macht aus dem Treppensaugen eine 3-Minuten-Sache.','kein Gerät holen, kein Kabel',['t28']],
-  ['Streumatte vor dem AR','Fängt die Streu ab, bevor die Katzen sie in die Diele tragen.','weniger Arbeit für Roboter und euch',['t46','t19']],
+  ['Streumatte vor dem AR','Eine Streumatte vor dem Katzenklo fängt die Streu ab, bevor die Katzen sie in die Diele tragen – falls euch das stört.','weniger Arbeit für Roboter und euch',['t45','t19']],
   ['Decken auf Lieblingsplätzen','Waschbare Decken auf Couch und Fensterbank: Waschen geht schneller als Polster absaugen.','Polster bleiben sauber',['t16','t17']],
   ['Flusensieb nach jedem Trocknen','Bei Katzenfell ist es schnell voll. Ein volles Sieb verlängert die Trockenzeit.','kürzere Trockengänge, sicherer',['t24','t23']],
   ['Waschmaschine offen lassen','Tür und Waschmittelfach nach dem Waschen offen lassen, damit alles trocknet. Verhindert Geruch in der Dichtung.','Reinigung bleibt kurz',['t25']],
@@ -343,7 +342,7 @@ const GROUPS = [
   [['t37','t38','t39'], 'Schlafzimmer: Bett ist dann eh abgezogen'],
   [['t23','t31','t38'], 'Handtücher und Bettwäsche gleich mitwaschen'],
   [['t24','t25','t26','t22'], 'Waschraum in einem Aufwasch'],
-  [['t45','t46','t49'], 'Katzenecke in einem Durchgang'],
+  [['t45','t49'], 'Katzenecke in einem Durchgang'],
   [['t51','t52','t54','t55'], 'Roboter-Wartung in einem Rutsch'],
   [['t59','t60','t41'], 'das Staubtuch ist schon in der Hand'],
   [['t56','t12'], 'der Mülleimer ist gerade leer'],
@@ -1110,7 +1109,7 @@ document.addEventListener('keydown', e => {
 // Auf dem Homebildschirm bleibt Friday oft im Hintergrund offen und lädt nie neu. Darum beim Öffnen und
 // beim Zurückkehren (höchstens alle 2 Minuten) die Seite frisch abrufen und die Versionsnummer vergleichen.
 // Bei jeder Änderung, die hochgeladen wird, APP_VERSION erhöhen (Datum + Buchstabe).
-const APP_VERSION = '2026-12-21b';
+const APP_VERSION = '2026-12-21c';
 let lastCheck = 0;
 async function checkUpdate() {
   if (location.protocol === 'file:' || Date.now() - lastCheck < 120000) return;
